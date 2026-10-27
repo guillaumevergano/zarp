@@ -1511,6 +1511,51 @@ impl Workspace {
         );
     }
 
+    /// Varp: "Add to projects" at the end of the vertical tabs' tab menu, when the tab's shell
+    /// is in a folder that is not a favourite project yet.
+    pub(super) fn add_sidebar_project_menu_item(
+        &self,
+        tab_index: usize,
+        menu_items: &mut Vec<MenuItem<WorkspaceAction>>,
+        ctx: &warpui::AppContext,
+    ) {
+        if !crate::tab::uses_vertical_tabs(ctx) {
+            return;
+        }
+        let Some(tab) = self.tabs.get(tab_index) else {
+            return;
+        };
+        let Some(pwd) = tab
+            .pane_group
+            .as_ref(ctx)
+            .active_session_view(ctx)
+            .and_then(|view| view.as_ref(ctx).pwd())
+        else {
+            return;
+        };
+        let pwd =
+            crate::workspace::tab_settings::canonical_directory_key(std::path::Path::new(&pwd));
+        let already_a_project = TabSettings::as_ref(ctx)
+            .favourite_projects
+            .value()
+            .0
+            .iter()
+            .any(|project| project.path == pwd);
+        if already_a_project {
+            return;
+        }
+        if !menu_items.is_empty() {
+            menu_items.push(MenuItem::Separator);
+        }
+        menu_items.push(
+            MenuItemFields::new("Add to projects")
+                .with_on_select_action(WorkspaceAction::AddTabFolderToProjects {
+                    pane_group_id: tab.pane_group.id(),
+                })
+                .into_item(),
+        );
+    }
+
     /// The tab's group follows the same rule as its flags: whoever changed it since the last
     /// agreed value wins, so a group set from another client holds. On the first match an ungrouped tab
     /// takes the group its session remembers, which is how groups survive a restart. Returns

@@ -493,6 +493,156 @@ settings::macros::implement_setting_for_enum!(
     description: "Subtitle shown on compact vertical tabs.",
 );
 
+/// Varp: what a project and each of its apps carry: a name, a folder, an optional emoji shown
+/// before the name, and an optional dev server command.
+#[derive(
+    Debug,
+    PartialEq,
+    serde::Serialize,
+    serde::Deserialize,
+    Clone,
+    schemars::JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(description = "An app inside a favourite project: a folder with its own row.")]
+pub struct ProjectEntry {
+    #[schemars(description = "Name shown in the sidebar.")]
+    pub name: String,
+    #[schemars(description = "Folder of the project.")]
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
+    pub emoji: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        description = "Command that starts the project's development server, run in a new tab in the folder."
+    )]
+    pub dev_command: Option<String>,
+}
+
+impl ProjectEntry {
+    /// A new entry named after its folder.
+    pub fn for_folder(path: String) -> Self {
+        let name = Path::new(&path)
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| path.clone());
+        Self {
+            name,
+            path,
+            emoji: None,
+            dev_command: None,
+        }
+    }
+
+    pub fn emoji(&self) -> Option<&str> {
+        self.emoji
+            .as_deref()
+            .map(str::trim)
+            .filter(|emoji| !emoji.is_empty())
+    }
+
+    pub fn dev_command(&self) -> Option<&str> {
+        self.dev_command
+            .as_deref()
+            .map(str::trim)
+            .filter(|command| !command.is_empty())
+    }
+}
+
+/// Varp: a favourite project in the sidebar's "Projects" section, with the apps listed under it.
+#[derive(
+    Debug,
+    PartialEq,
+    serde::Serialize,
+    serde::Deserialize,
+    Clone,
+    schemars::JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(description = "A favourite project shown in the sidebar.")]
+pub struct FavouriteProject {
+    #[schemars(description = "Name shown in the sidebar.")]
+    pub name: String,
+    #[schemars(description = "Folder of the project.")]
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
+    pub emoji: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        description = "Command that starts the project's development server, run in a new tab in the folder."
+    )]
+    pub dev_command: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(
+        description = "Apps inside the project, listed under it; opening one starts Claude in its folder."
+    )]
+    pub apps: Vec<ProjectEntry>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[schemars(description = "Whether the project's apps are folded away.")]
+    pub collapsed: bool,
+}
+
+impl FavouriteProject {
+    pub fn for_folder(path: String) -> Self {
+        Self::from_entry(ProjectEntry::for_folder(path))
+    }
+
+    pub fn from_entry(entry: ProjectEntry) -> Self {
+        Self {
+            name: entry.name,
+            path: entry.path,
+            emoji: entry.emoji,
+            dev_command: entry.dev_command,
+            apps: Vec::new(),
+            collapsed: false,
+        }
+    }
+
+    /// The project's own row, without its apps.
+    pub fn entry(&self) -> ProjectEntry {
+        ProjectEntry {
+            name: self.name.clone(),
+            path: self.path.clone(),
+            emoji: self.emoji.clone(),
+            dev_command: self.dev_command.clone(),
+        }
+    }
+
+    pub fn set_entry(&mut self, entry: ProjectEntry) {
+        self.name = entry.name;
+        self.path = entry.path;
+        self.emoji = entry.emoji;
+        self.dev_command = entry.dev_command;
+    }
+}
+
+#[derive(
+    Default,
+    Debug,
+    PartialEq,
+    serde::Serialize,
+    serde::Deserialize,
+    Clone,
+    schemars::JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(description = "Favourite projects listed at the top of the sidebar.")]
+pub struct FavouriteProjects(pub Vec<FavouriteProject>);
+
+settings::macros::implement_setting_for_enum!(
+    FavouriteProjects,
+    TabSettings,
+    SupportedPlatforms::ALL,
+    SyncToCloud::Never,
+    surface: settings::SettingSurfaces::GUI,
+    private: false,
+    toml_path: "appearance.vertical_tabs.favourite_projects",
+    max_table_depth: 0,
+    description: "Favourite projects listed at the top of the sidebar: name, folder, optional emoji and dev server command, and the apps inside each.",
+);
+
 define_settings_group!(TabSettings, settings: [
     show_indicators: ShowIndicatorsButton {
         type: bool,
@@ -579,6 +729,7 @@ define_settings_group!(TabSettings, settings: [
     vertical_tabs_tab_item_mode: VerticalTabsTabItemMode,
     vertical_tabs_view_mode: VerticalTabsViewMode,
     sidebar_scheme: SidebarScheme,
+    favourite_projects: FavouriteProjects,
     vertical_tabs_primary_info: VerticalTabsPrimaryInfo,
     vertical_tabs_compact_subtitle: VerticalTabsCompactSubtitle,
     vertical_tabs_show_pr_link: VerticalTabsShowPrLink {
