@@ -20,12 +20,12 @@ use warp_core::ui::color::coloru_with_opacity;
 use warp_core::ui::theme::color::internal_colors;
 use warp_core::ui::theme::{AnsiColorIdentifier, Fill as WarpThemeFill, WarpTheme};
 use warpui::elements::{
-    Border, ChildAnchor, Rect, Clipped, ClippedScrollStateHandle, ClippedScrollable, ConstrainedBox,
+    Border, ChildAnchor, Clipped, ClippedScrollStateHandle, ClippedScrollable, ConstrainedBox,
     Container, CornerRadius, CrossAxisAlignment, DispatchEventResult, DragAxis, DragBarSide,
     Draggable, DropShadow, DropTarget, Element, Empty, EventHandler, Expanded, Fill as ElementFill,
     Flex, Highlight, Hoverable, MainAxisAlignment, MainAxisSize, MouseStateHandle,
     OffsetPositioning, Padding, ParentAnchor, ParentElement, ParentOffsetBounds,
-    PositionedElementAnchor, PositionedElementOffsetBounds, Radius, Resizable,
+    PositionedElementAnchor, PositionedElementOffsetBounds, Radius, Rect, Resizable,
     ResizableStateHandle, SavePosition, ScrollTarget, ScrollToPositionMode, ScrollbarWidth,
     Shrinkable, Stack, Text, resizable_state_handle,
 };
@@ -1283,7 +1283,10 @@ pub(super) fn tab_terminal_views(
 }
 
 /// Each visible terminal's view id with the pid of its shell, for terminals whose shell is alive.
-pub(super) fn tab_terminal_shell_pids(pane_group: &PaneGroup, app: &AppContext) -> Vec<(EntityId, u32)> {
+pub(super) fn tab_terminal_shell_pids(
+    pane_group: &PaneGroup,
+    app: &AppContext,
+) -> Vec<(EntityId, u32)> {
     pane_group
         .visible_pane_ids()
         .into_iter()
@@ -1642,10 +1645,14 @@ fn render_control_bar(
     let theme = appearance.theme();
     let sub_text = theme.sub_text_color(theme.background());
 
-    let search_icon = ConstrainedBox::new(WarpIcon::PhMagnifyingGlassFill.to_warpui_icon(sub_text).finish())
-        .with_width(SEARCH_ICON_SIZE)
-        .with_height(SEARCH_ICON_SIZE)
-        .finish();
+    let search_icon = ConstrainedBox::new(
+        WarpIcon::PhMagnifyingGlassFill
+            .to_warpui_icon(sub_text)
+            .finish(),
+    )
+    .with_width(SEARCH_ICON_SIZE)
+    .with_height(SEARCH_ICON_SIZE)
+    .finish();
 
     let text_input = TextInput::new(
         search_editor.clone(),
@@ -1941,25 +1948,18 @@ fn render_vertical_tabs_panel(
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
     if framed {
-        // Search, view options and tab configs stay out of the framed sidebar: its header holds
-        // only the sidebar toggle and the plus.
+        // Search, view options and tab configs stay out of the framed sidebar. Varp: the first
+        // row (level with the traffic lights) holds only the sidebar toggle; the app's identity
+        // line and the "New session" button follow.
         let buttons = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_main_axis_alignment(MainAxisAlignment::End)
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_spacing(2.)
             .with_child(sidebar::header_button(
                 WarpIcon::SidebarToggle,
                 state.sidebar_toggle_mouse_state.clone(),
                 None,
                 WorkspaceAction::ToggleVerticalTabsPanel,
-                app,
-            ))
-            .with_child(sidebar::header_button(
-                WarpIcon::SidebarPlus,
-                state.sidebar_plus_mouse_state.clone(),
-                None,
-                WorkspaceAction::AddDefaultTab,
                 app,
             ))
             .finish();
@@ -1972,11 +1972,12 @@ fn render_vertical_tabs_panel(
             .with_height(sidebar::HEADER_HEIGHT)
             .finish(),
         );
+        panel_content.add_child(sidebar::identity_row(workspace, app));
         // The list scrolls under a fixed footer; when it overflows, rows fade out at its foot.
         let list = content_height.fade_when_overflowing(scrollable_groups, sidebar::FADE_HEIGHT);
         let panel_content = panel_content
             .with_child(Expanded::new(1., list).finish())
-            .with_child(sidebar::footer(workspace, app))
+            .with_child(sidebar::footer(state, workspace, app))
             .finish();
         return finish_vertical_tabs_panel(state, workspace, side, panel_content, framed, app);
     } else {
@@ -2208,9 +2209,21 @@ fn finish_vertical_tabs_panel(
     // vertical tabs panel opens the tab configs dropdown.
     let inner = Hoverable::new(state.panel_right_click_mouse_state.clone(), |_| {
         let container = Container::new(panel_with_popup);
-        // In the framed layout the workspace already paints this tint under the whole window.
+        // In the framed layout the workspace paints the lavender tint under the whole window;
+        // Varp lays a lighter pane of glass on it for the panel itself.
         if framed {
-            container.finish()
+            container
+                .with_background_color(sidebar::colors::PANEL_FILL())
+                .with_border(Border::all(1.).with_border_color(sidebar::colors::PANEL_EDGE()))
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(
+                    sidebar::PANEL_RADIUS,
+                )))
+                .with_drop_shadow(sidebar::css_shadow(sidebar::colors::CARD_SHADOW(), 4., 16.))
+                .with_margin_top(sidebar::PANEL_MARGIN)
+                .with_margin_bottom(sidebar::PANEL_MARGIN)
+                .with_margin_left(sidebar::PANEL_MARGIN)
+                .with_margin_right(sidebar::PANEL_MARGIN)
+                .finish()
         } else {
             container
                 .with_background(internal_colors::fg_overlay_1(theme))
@@ -2445,6 +2458,12 @@ fn render_groups(
                 .cloned()
         })
         .collect();
+    // Varp: in the framed layout every section lists what needs you first.
+    let pinned = if framed {
+        sidebar::sorted_by_status(pinned, workspace, app)
+    } else {
+        pinned
+    };
     let visible_tabs: Vec<(usize, Option<Vec<PaneId>>)> = visible_tabs
         .into_iter()
         .filter(|(index, _)| !pinned_order.contains(index))
@@ -2493,14 +2512,15 @@ fn render_groups(
                 .iter()
                 .take_while(|(idx, _)| workspace.tabs[*idx].group_id == Some(group_id))
                 .count();
-            let members = &visible_tabs[i..i + run_len];
             let last_member_after_index =
-                (i + run_len == total_visible).then(|| members.last().unwrap().0 + 1);
+                (i + run_len == total_visible).then(|| visible_tabs[i + run_len - 1].0 + 1);
+            let members =
+                sidebar::sorted_by_status(visible_tabs[i..i + run_len].to_vec(), workspace, app);
             groups.add_child(render_grouped_tab_container(
                 state,
                 workspace,
                 &group,
-                members,
+                &members,
                 last_member_after_index,
                 is_any_pane_dragging,
                 live_drop,
@@ -2508,6 +2528,7 @@ fn render_groups(
             ));
             i += run_len;
         }
+        let other = sidebar::sorted_by_status(other, workspace, app);
         if !other.is_empty() {
             groups.add_child(render_framed_other_section(
                 state,
@@ -3606,7 +3627,9 @@ fn render_framed_group_header(
             member_count,
             needs_attention_count,
             is_collapsed,
-            hovered.then(|| sidebar::section_new_tab_button(Some(group_id), mouse_states.new_tab.clone())),
+            hovered.then(|| {
+                sidebar::section_new_tab_button(Some(group_id), mouse_states.new_tab.clone())
+            }),
             app,
         ),
     };
@@ -3706,9 +3729,7 @@ fn render_framed_other_section(
     app: &AppContext,
 ) -> Box<dyn Element> {
     let collapsed = show_header && state.other_section_collapsed;
-    if !show_header
-        && let Ok(mut header_state) = state.other_section_header_mouse_state.lock()
-    {
+    if !show_header && let Ok(mut header_state) = state.other_section_header_mouse_state.lock() {
         // Unmounted header: drop a hover it can no longer see end (see the group header).
         header_state.reset_interaction_state();
     }
@@ -3966,9 +3987,8 @@ fn render_grouped_tab_container(
 
         if framed
             && let Some((last_index, _)) = members.last()
-            && live_drop.is_some_and(|(before, group)| {
-                group == Some(group_id) && before == last_index + 1
-            })
+            && live_drop
+                .is_some_and(|(before, group)| group == Some(group_id) && before == last_index + 1)
         {
             content.add_child(sidebar::insert_line());
         }
@@ -4320,7 +4340,9 @@ fn render_title_indicator(theme: &WarpTheme) -> Box<dyn Element> {
     ConstrainedBox::new(
         Rect::new()
             .with_background(theme.accent())
-            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(INDICATOR_DOT_SIZE / 2.)))
+            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(
+                INDICATOR_DOT_SIZE / 2.,
+            )))
             .finish(),
     )
     .with_width(INDICATOR_DOT_SIZE)
@@ -5844,15 +5866,13 @@ fn render_title_override(
             .map(|rename_editor| render_inline_tab_rename_editor(rename_editor, appearance, app));
     }
 
-    props
-        .custom_row_name()
-        .map(|title| {
-            let title = strip_group_prefix(title, props.group_name.as_deref());
-            Text::new_inline(title.to_owned(), appearance.ui_font_family(), font_size)
-                .with_clip(clip)
-                .with_color(text_color.into())
-                .finish()
-        })
+    props.custom_row_name().map(|title| {
+        let title = strip_group_prefix(title, props.group_name.as_deref());
+        Text::new_inline(title.to_owned(), appearance.ui_font_family(), font_size)
+            .with_clip(clip)
+            .with_color(text_color.into())
+            .finish()
+    })
 }
 
 fn render_pane_title_slot(
@@ -8446,74 +8466,67 @@ fn render_compact_pane_row(props: PaneProps<'_>, app: &AppContext) -> Box<dyn El
 
     // One line per row: the title from "Pane title as". The second line
     // (branch, folder or agent activity) added nothing in the sidebar.
-    let title_element: Box<dyn Element> =
-        if let TypedPane::Terminal(terminal_pane) = &props.typed {
-            let terminal_view = terminal_pane.terminal_view(app).as_ref(app);
-            let terminal_title = terminal_view.terminal_title_from_shell();
-            let git_branch = terminal_view.current_git_branch(app);
-            let working_directory = resolved_terminal_working_directory(terminal_view, app);
-            let working_directory_text = working_directory
-                .clone()
-                .unwrap_or_else(|| terminal_title.clone());
-            let branch_display =
-                branch_label_display(git_branch.as_deref(), working_directory_text.as_str());
+    let title_element: Box<dyn Element> = if let TypedPane::Terminal(terminal_pane) = &props.typed {
+        let terminal_view = terminal_pane.terminal_view(app).as_ref(app);
+        let terminal_title = terminal_view.terminal_title_from_shell();
+        let git_branch = terminal_view.current_git_branch(app);
+        let working_directory = resolved_terminal_working_directory(terminal_view, app);
+        let working_directory_text = working_directory
+            .clone()
+            .unwrap_or_else(|| terminal_title.clone());
+        let branch_display =
+            branch_label_display(git_branch.as_deref(), working_directory_text.as_str());
 
-            // Title based on "Pane title as"
-            let title: Box<dyn Element> = render_pane_title_slot(
-                &props,
-                || match primary_info {
-                    VerticalTabsPrimaryInfo::Command => render_terminal_primary_line_for_view(
-                        terminal_view,
-                        appearance,
-                        main_text_color,
-                        app,
-                    ),
-                    VerticalTabsPrimaryInfo::WorkingDirectory => {
-                        Text::new_inline(working_directory_text.clone(), font_family, 12.)
-                            .with_clip(ClipConfig::start())
-                            .with_color(main_text_color.into())
-                            .finish()
+        // Title based on "Pane title as"
+        let title: Box<dyn Element> = render_pane_title_slot(
+            &props,
+            || match primary_info {
+                VerticalTabsPrimaryInfo::Command => render_terminal_primary_line_for_view(
+                    terminal_view,
+                    appearance,
+                    main_text_color,
+                    app,
+                ),
+                VerticalTabsPrimaryInfo::WorkingDirectory => {
+                    Text::new_inline(working_directory_text.clone(), font_family, 12.)
+                        .with_clip(ClipConfig::start())
+                        .with_color(main_text_color.into())
+                        .finish()
+                }
+                VerticalTabsPrimaryInfo::Branch => match branch_display {
+                    (branch_text, true) => {
+                        render_git_branch_text(&branch_text, main_text_color, 12., appearance)
                     }
-                    VerticalTabsPrimaryInfo::Branch => match branch_display {
-                        (branch_text, true) => {
-                            render_git_branch_text(&branch_text, main_text_color, 12., appearance)
-                        }
-                        (fallback_text, false) => Text::new_inline(fallback_text, font_family, 12.)
-                            .with_clip(ClipConfig::start())
-                            .with_color(main_text_color.into())
-                            .finish(),
-                    },
+                    (fallback_text, false) => Text::new_inline(fallback_text, font_family, 12.)
+                        .with_clip(ClipConfig::start())
+                        .with_color(main_text_color.into())
+                        .finish(),
                 },
-                12.,
-                main_text_color,
-                ClipConfig::ellipsis(),
-                appearance,
-                app,
-            );
+            },
+            12.,
+            main_text_color,
+            ClipConfig::ellipsis(),
+            appearance,
+            app,
+        );
 
-            title
-        } else {
-            let title = render_pane_title_slot(
-                &props,
-                || {
-                    render_compact_non_terminal_title(
-                        props.displayed_title(),
-                        &props.typed,
-                        appearance,
-                    )
-                },
-                12.,
-                main_text_color,
-                if matches!(props.typed, TypedPane::Code(_)) {
-                    ClipConfig::start()
-                } else {
-                    ClipConfig::ellipsis()
-                },
-                appearance,
-                app,
-            );
-            title
-        };
+        title
+    } else {
+        let title = render_pane_title_slot(
+            &props,
+            || render_compact_non_terminal_title(props.displayed_title(), &props.typed, appearance),
+            12.,
+            main_text_color,
+            if matches!(props.typed, TypedPane::Code(_)) {
+                ClipConfig::start()
+            } else {
+                ClipConfig::ellipsis()
+            },
+            appearance,
+            app,
+        );
+        title
+    };
 
     // A sleeping tab reads as its muted name, nothing live.
     let title_element = if props.is_inactive {
@@ -9081,11 +9094,13 @@ pub(super) mod sidebar {
     use warp_core::ui::Icon as WarpIcon;
     use warp_core::ui::color::blend::Blend;
     use warp_core::ui::theme::Fill as WarpThemeFill;
+    use warpui::assets::asset_cache::AssetSource;
     use warpui::elements::{
-        Border, ChildAnchor, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment,
-        DropShadow, Element, Empty, Expanded, Flex, Hoverable, MainAxisAlignment, MainAxisSize,
-        MouseStateHandle, OffsetPositioning, Padding, ParentAnchor, ParentElement,
-        ParentOffsetBounds, Radius, SavePosition, Shrinkable, Stack, Text,
+        Border, CacheOption, ChildAnchor, ConstrainedBox, Container, CornerRadius,
+        CrossAxisAlignment, DropShadow, Element, Empty, Expanded, Flex, Hoverable, Image,
+        MainAxisAlignment, MainAxisSize, MouseStateHandle, OffsetPositioning, Padding,
+        ParentAnchor, ParentElement, ParentOffsetBounds, Radius, SavePosition, Shrinkable, Stack,
+        Text,
     };
     use warpui::fonts::{FamilyId, Properties, Weight};
     use warpui::platform::Cursor;
@@ -9094,7 +9109,7 @@ pub(super) mod sidebar {
     use warpui::{AppContext, EntityId, SingletonEntity};
 
     use super::{
-        PaneProps, TypedPane, agent_tab_text_preference, preferred_agent_tab_titles,
+        PaneId, PaneProps, TypedPane, agent_tab_text_preference, preferred_agent_tab_titles,
         render_inline_tab_rename_editor, resolved_terminal_working_directory, strip_group_prefix,
         summary_conversation_status_for_terminal, terminal_agent_text, terminal_primary_line_data,
         terminal_title_fallback_font,
@@ -9109,22 +9124,26 @@ pub(super) mod sidebar {
 
     pub(in crate::workspace::view) const SIDEBAR_WIDTH: f32 = 272.;
     pub(in crate::workspace::view) const HEADER_HEIGHT: f32 = 56.;
-    pub(super) const FOOTER_HEIGHT: f32 = 44.;
+    /// Varp: the footer holds the 44 px "+" button and the usage gauges, 14 px under them.
+    pub(super) const FOOTER_HEIGHT: f32 = 58.;
+    /// Varp: the panel is a rounded card, inset from the window like the terminal's card.
+    pub(in crate::workspace::view) const PANEL_MARGIN: f32 = 12.;
+    pub(in crate::workspace::view) const PANEL_RADIUS: f32 = 18.;
     pub(super) const LIST_SIDE_PADDING: f32 = 10.;
     pub(super) const LIST_TOP_PADDING: f32 = 4.;
     pub(super) const SECTION_GAP: f32 = 14.;
     pub(super) const ROW_GAP: f32 = 1.;
-    pub(super) const ROW_HEIGHT: f32 = 30.;
+    pub(super) const ROW_HEIGHT: f32 = 38.;
     /// Row titles, and the rename field that replaces one, are 13 px (Row.dc.html).
-    pub(in crate::workspace::view) const ROW_TITLE_SIZE: f32 = 13.;
-    pub(super) const ROW_RADIUS: f32 = 8.;
+    pub(in crate::workspace::view) const ROW_TITLE_SIZE: f32 = 14.;
+    pub(super) const ROW_RADIUS: f32 = 12.;
     const GROUP_BADGE_MAX_WIDTH: f32 = 96.;
     pub(super) const SECTION_HEADER_HEIGHT: f32 = 28.;
     pub(in crate::workspace::view) const SECTION_TITLE_SIZE: f32 = 11.5;
     pub(super) const FADE_HEIGHT: f32 = 56.;
     pub(in crate::workspace::view) const CARD_HEADER_HEIGHT: f32 = 40.;
     /// The card header's text starts here, clear of the traffic lights, when the sidebar is closed.
-    pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 = 84.;
+    pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 = 92.;
     pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 32.;
 
     const fn rgb(hex: u32) -> ColorU {
@@ -9161,11 +9180,20 @@ pub(super) mod sidebar {
 
         static DARK: AtomicBool = AtomicBool::new(false);
 
-        /// Follows the active theme: a theme with light text on a dark background gets the dark
-        /// palette. Every window shares the one theme, so one switch serves them all.
+        /// Varp: the `sidebar_scheme` setting picks the palette; "theme" follows the active
+        /// theme as Harp did (light text on a dark background gets the dark palette). Every
+        /// window shares the one setting, so one switch serves them all.
         pub fn sync(app: &AppContext) {
-            let dark = Appearance::as_ref(app).theme().inferred_color_scheme()
-                == ColorScheme::LightOnDark;
+            use crate::workspace::tab_settings::{SidebarScheme, TabSettings};
+            use settings::Setting as _;
+            let dark = match TabSettings::as_ref(app).sidebar_scheme.value() {
+                SidebarScheme::Light => false,
+                SidebarScheme::Dark => true,
+                SidebarScheme::Theme => {
+                    Appearance::as_ref(app).theme().inferred_color_scheme()
+                        == ColorScheme::LightOnDark
+                }
+            };
             DARK.store(dark, Ordering::Relaxed);
         }
 
@@ -9174,7 +9202,32 @@ pub(super) mod sidebar {
         }
 
         const fn white(alpha: u8) -> ColorU {
-            ColorU { r: 255, g: 255, b: 255, a: alpha }
+            ColorU {
+                r: 255,
+                g: 255,
+                b: 255,
+                a: alpha,
+            }
+        }
+
+        /// The design's violet (#5B34B8) at an alpha, for fills over the lavender glass.
+        const fn violet(alpha: u8) -> ColorU {
+            ColorU {
+                r: 91,
+                g: 52,
+                b: 184,
+                a: alpha,
+            }
+        }
+
+        /// The design's plum (#3B2370) at an alpha, for edges and shadows.
+        const fn plum(alpha: u8) -> ColorU {
+            ColorU {
+                r: 59,
+                g: 35,
+                b: 112,
+                a: alpha,
+            }
         }
 
         macro_rules! tokens {
@@ -9185,53 +9238,68 @@ pub(super) mod sidebar {
             };
         }
 
+        // Light: the "Céramique violet nuit" design (docs/design/DESIGN.md). Dark: Harp's
+        // greys with the same pink for "needs you".
         tokens! {
-            INK: rgb(0x1d1d1f), rgb(0xf5f5f7);
-            SUB: rgb(0x626269), rgb(0x98989f);
-            GRAY: rgb(0x6e6e73), rgb(0x8e8e93);
-            // Dark: 7.5:1 on the dark sidebar surface (#2c2c2e).
-            NEEDS_TEXT: rgb(0x9a5700), rgb(0xf0b35c);
-            NEEDS_RING: rgb(0xc98314), rgb(0xc98314);
-            NEEDS_DOT: rgb(0xe8a33d), rgb(0xe8a33d);
-            RING: rgb(0xa1a1a6), rgb(0x636366);
-            TRACK: rgb(0xe0e0e4), rgb(0x3a3a3e);
-            // The empty ring of an agent with no status yet. Dark: TRACK vanished on the sidebar,
-            // so it takes the moon's and read tick's grey.
-            PENDING_RING: rgb(0xe0e0e4), rgb(0x636366);
-            MOON: rgb(0x8e8e93), rgb(0x8e8e93);
-            // systemGray, as the phone draws it.
-            BACKGROUND_DOT: rgb(0x8e8e93), rgb(0x8e8e93);
+            INK: rgb(0x2a1f45), rgb(0xf5f5f7);
+            TITLE: rgb(0x3b2370), rgb(0xede6ff);
+            SUB: rgb(0x5e5478), rgb(0x98989f);
+            GRAY: rgb(0x6b6189), rgb(0x8e8e93);
+            NEEDS_TEXT: rgb(0xa3004f), rgb(0xff8cc4);
+            NEEDS_RING: rgb(0xff0082), rgb(0xff0082);
+            NEEDS_DOT: rgb(0xff0082), rgb(0xff0082);
+            // The read done tick.
+            RING: rgb(0x5b34b8), rgb(0x8e8e93);
+            TRACK: rgb(0xe4daf7), rgb(0x3a3a3e);
+            // The empty ring of an agent with no status yet.
+            PENDING_RING: rgb(0xe4daf7), rgb(0x636366);
+            MOON: rgb(0x5e5478), rgb(0x8e8e93);
+            BACKGROUND_DOT: rgb(0x8f85ad), rgb(0x8e8e93);
             WHITE: rgb(0xffffff), rgb(0x3a3a3d);
-            QUIET_SELECTED: rgb(0xf4f4f5), rgb(0x2f2f32);
-            DIVIDER: rgb(0xececef), rgb(0x3a3a3c);
-            BADGE_TEXT: rgb(0x3a2300), rgb(0x3a2300);
-            INSERT_LINE: rgb(0x626269), rgb(0xa1a1a6);
-            SIDEBAR: rgb(0xe8e8eb), rgb(0x232326);
-            HOVER: black(13), white(15);
-            CLOSE_BG: black(15), white(26);
-            CLOSE_BG_HOVER: black(26), white(41);
-            SELECTED_EDGE: black(20), white(26);
-            SELECTED_SHADOW: black(15), black(64);
-            LIFTED_SHADOW: black(41), black(41);
-            LIFTED_EDGE: black(20), black(20);
+            QUIET_SELECTED: rgb(0xf4effc), rgb(0x2f2f32);
+            DIVIDER: rgb(0xe4daf7), rgb(0x3a3a3c);
+            BADGE_TEXT: rgb(0xffffff), rgb(0xffffff);
+            INSERT_LINE: rgb(0x5b34b8), rgb(0xa1a1a6);
+            SIDEBAR: rgb(0xe9e2fa), rgb(0x232326);
+            HOVER: violet(20), white(15);
+            CLOSE_BG: violet(26), white(26);
+            CLOSE_BG_HOVER: violet(46), white(41);
+            SELECTED_EDGE: plum(26), white(26);
+            SELECTED_SHADOW: plum(36), black(64);
+            LIFTED_SHADOW: plum(64), black(41);
+            LIFTED_EDGE: plum(26), black(20);
             LIFTED_BG: rgb(0xffffff), rgb(0x3a3a3e);
-            CLOSE_INK: rgb(0x626269), rgb(0xc7c7cc);
-            // The status icons' strong ink: the working arc and the unread done disc.
-            ICON_STRONG: rgb(0x3a3a3c), rgb(0xe5e5ea);
+            CLOSE_INK: rgb(0x5e5478), rgb(0xc7c7cc);
+            // The status icons' strong ink: the unread done disc.
+            ICON_STRONG: rgb(0x5b34b8), rgb(0xe5e5ea);
+            // The working ring's turning arc.
+            WORKING_ARC: rgb(0xff0082), rgb(0xff8cc4);
             ICON_ON_FILL: rgb(0xffffff), rgb(0x1c1c1e);
-            ICON_NEEDS_RING: rgb(0xc98314), rgb(0xe8a33d);
-            ICON_NEEDS_DOT: rgb(0xe8a33d), rgb(0xf0b35c);
-            SECTION_NAME: rgb(0x7c7c82), rgb(0x8e8e93);
-            SECTION_COUNT: rgb(0xa1a1a6), rgb(0x636366);
-            CARD_EDGE: black(26), white(26);
-            CARD_SHADOW: black(13), black(64);
-            // The glass tint over the window's sidebar material: light and see-through.
-            GLASS_TINT: ColorU { r: 250, g: 250, b: 252, a: 140 }, ColorU { r: 30, g: 30, b: 32, a: 140 };
+            ICON_NEEDS_RING: rgb(0xffc2e0), rgb(0x8a2a5c);
+            ICON_NEEDS_DOT: rgb(0xff0082), rgb(0xff5fae);
+            SECTION_NAME: rgb(0x5e5478), rgb(0x8e8e93);
+            SECTION_COUNT: rgb(0x8f85ad), rgb(0x636366);
+            CARD_EDGE: rgb(0x3c2670), white(26);
+            CARD_SHADOW: plum(46), black(64);
+            // The glass tint over the window's sidebar material: lavender, mostly opaque.
+            GLASS_TINT: ColorU { r: 233, g: 226, b: 250, a: 150 }, ColorU { r: 30, g: 30, b: 32, a: 140 };
+            // The 48 px grid over the tint (the logo's plate).
+            GRID: violet(23), white(14);
+            // The sidebar panel's own pane of glass on the window tint, and its edge.
+            PANEL_FILL: white(130), white(10);
+            PANEL_EDGE: white(210), white(20);
+            // The footer's usage gauges: track and fill.
+            GAUGE_TRACK: rgb(0xeee7fa), white(26);
+            GAUGE_FILL: rgb(0xff0082), rgb(0xff8cc4);
+            // The "New session" button.
+            BUTTON: rgb(0xe00072), rgb(0xff0082);
+            BUTTON_HOVER: rgb(0xff0082), rgb(0xff5fae);
+            BUTTON_INK: rgb(0xffffff), rgb(0xffffff);
             MENU_BG: ColorU::new(255, 255, 255, 245), ColorU::new(40, 40, 43, 245);
-            MENU_BORDER: black(31), white(31);
-            MENU_SHADOW: black(36), black(115);
-            MENU_HOVER: black(15), white(20);
-            MENU_SECONDARY: rgb(0x86868b), rgb(0x98989f);
+            MENU_BORDER: plum(31), white(31);
+            MENU_SHADOW: plum(46), black(115);
+            MENU_HOVER: violet(20), white(20);
+            MENU_SECONDARY: rgb(0x5e5478), rgb(0x98989f);
         }
     }
 
@@ -9248,19 +9316,45 @@ pub(super) mod sidebar {
 
     static SIDEBAR_FONT: OnceLock<FamilyId> = OnceLock::new();
 
-    /// Loads the macOS system font (SF) for the sidebar once; the rest of Warp keeps its UI font.
+    /// Varp: loads the bundled DM Sans for the sidebar once (the macOS system font when that
+    /// fails); the rest of Warp keeps its UI font.
     pub(in crate::workspace::view) fn load_font(ctx: &mut AppContext) {
         if SIDEBAR_FONT.get().is_some() {
             return;
         }
         let loaded = warpui::fonts::Cache::handle(ctx).update(ctx, |cache, _| {
-            [".AppleSystemUIFont", "SF Pro Text", "Helvetica Neue"]
-                .into_iter()
-                .find_map(|name| cache.load_system_font(name).ok())
+            dm_sans_bytes()
+                .and_then(|bytes| cache.load_family_from_bytes("DM Sans", bytes).ok())
+                .or_else(|| {
+                    [".AppleSystemUIFont", "SF Pro Text", "Helvetica Neue"]
+                        .into_iter()
+                        .find_map(|name| cache.load_system_font(name).ok())
+                })
         });
         if let Some(family) = loaded {
             let _ = SIDEBAR_FONT.set(family);
         }
+    }
+
+    /// The bundled DM Sans faces (app/assets/bundled/fonts/dmsans, OFL).
+    fn dm_sans_bytes() -> Option<Vec<Vec<u8>>> {
+        use warpui::AssetProvider as _;
+        [
+            "Regular",
+            "Medium",
+            "Bold",
+            "Italic",
+            "MediumItalic",
+            "BoldItalic",
+        ]
+        .into_iter()
+        .map(|style| {
+            crate::ASSETS
+                .get(&format!("bundled/fonts/dmsans/DMSans-{style}.ttf"))
+                .ok()
+                .map(|bytes| bytes.to_vec())
+        })
+        .collect()
     }
 
     pub(in crate::workspace::view) fn font(app: &AppContext) -> FamilyId {
@@ -9557,9 +9651,11 @@ pub(super) mod sidebar {
                     stack.add_child(glyph(WarpIcon::SidebarDoneTickRead, colors::RING(), 15.));
                 }
             }
-            RowStatus::Pending => {
-                stack.add_child(glyph(WarpIcon::SidebarDoneRing, colors::PENDING_RING(), 15.))
-            }
+            RowStatus::Pending => stack.add_child(glyph(
+                WarpIcon::SidebarDoneRing,
+                colors::PENDING_RING(),
+                15.,
+            )),
             RowStatus::Working => {
                 stack.add_child(glyph(WarpIcon::SidebarWorkingTrack, colors::TRACK(), 15.));
                 // The turning arc is a native layer where the window has one (working_rings);
@@ -9573,7 +9669,7 @@ pub(super) mod sidebar {
                 }
                 stack.add_child(glyph(
                     WarpIcon::SidebarWorkingArc,
-                    colors::ICON_STRONG(),
+                    colors::WORKING_ARC(),
                     15.,
                 ));
             }
@@ -9590,7 +9686,7 @@ pub(super) mod sidebar {
                 ));
             }
             RowStatus::Idle => {
-                stack.add_child(glyph(WarpIcon::SidebarIdleMoon, colors::RING(), 15.))
+                stack.add_child(glyph(WarpIcon::SidebarIdleMoon, colors::MOON(), 15.))
             }
             RowStatus::Shell => stack.add_child(glyph(WarpIcon::SidebarShell, colors::SUB(), 15.)),
         }
@@ -9876,7 +9972,9 @@ pub(super) mod sidebar {
         .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
         .finish();
         // Capped, so a long group name ellipsizes instead of widening the sidebar.
-        let badge = ConstrainedBox::new(badge).with_max_width(GROUP_BADGE_MAX_WIDTH).finish();
+        let badge = ConstrainedBox::new(badge)
+            .with_max_width(GROUP_BADGE_MAX_WIDTH)
+            .finish();
         Flex::row()
             .with_main_axis_size(MainAxisSize::Min)
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
@@ -10210,6 +10308,124 @@ pub(super) mod sidebar {
         .finish()
     }
 
+    /// Needs-you, working, and every tab with an agent (working, waiting, done or pending).
+    fn agent_counts(workspace: &Workspace, app: &AppContext) -> (usize, usize, usize) {
+        workspace
+            .tabs
+            .iter()
+            .map(|tab| tab_status(tab, &workspace.tmux_agent_terminals, app).0)
+            .fold((0, 0, 0), |(needs, working, agents), status| match status {
+                RowStatus::Needs => (needs + 1, working, agents + 1),
+                RowStatus::Working => (needs, working + 1, agents + 1),
+                RowStatus::Done | RowStatus::Pending => (needs, working, agents + 1),
+                RowStatus::Idle | RowStatus::Shell => (needs, working, agents),
+            })
+    }
+
+    /// Varp: the app's identity under the header buttons: its icon, its name and how the agents
+    /// are doing ("3 agents · 1 needs you").
+    pub(super) fn identity_row(workspace: &Workspace, app: &AppContext) -> Box<dyn Element> {
+        let (needs, working, agents) = agent_counts(workspace, app);
+        let plural = if agents == 1 { "" } else { "s" };
+        let summary = match (agents, needs, working) {
+            (0, _, _) => "No agent running".to_owned(),
+            (_, 0, 0) => format!("{agents} agent{plural} · all done"),
+            (_, 0, _) => format!("{agents} agent{plural} · {working} working"),
+            (_, needs, _) => format!("{agents} agent{plural} · {}", needs_label(needs)),
+        };
+        let icon = ConstrainedBox::new(
+            Image::new(
+                AssetSource::Bundled {
+                    path: "bundled/png/varp-icon-144.png",
+                },
+                CacheOption::BySize,
+            )
+            .finish(),
+        )
+        .with_width(36.)
+        .with_height(36.)
+        .finish();
+        let name = Text::new_inline(app_display_name!().to_owned(), font(app), 17.)
+            .with_style(Properties::default().weight(Weight::Bold))
+            .with_color(colors::TITLE())
+            .finish();
+        let summary = text(summary, 12., colors::SUB(), Weight::Normal, app).finish();
+        let words = Flex::column()
+            .with_cross_axis_alignment(CrossAxisAlignment::Start)
+            .with_spacing(1.)
+            .with_child(name)
+            .with_child(summary)
+            .finish();
+        let row = Flex::row()
+            .with_main_axis_size(MainAxisSize::Max)
+            .with_cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_spacing(10.)
+            .with_child(icon)
+            .with_child(Shrinkable::new(1., words).finish())
+            .finish();
+        Container::new(row)
+            .with_padding(
+                Padding::uniform(0.)
+                    .with_left(18.)
+                    .with_right(14.)
+                    .with_bottom(12.),
+            )
+            .finish()
+    }
+
+    /// Varp: the pink "+" button (⌘T) at the foot of the panel; the header's old plus.
+    pub(super) fn new_session_button(
+        mouse_state: MouseStateHandle,
+        _app: &AppContext,
+    ) -> Box<dyn Element> {
+        Hoverable::new(mouse_state, move |state| {
+            let fill = if state.is_hovered() {
+                colors::BUTTON_HOVER()
+            } else {
+                colors::BUTTON()
+            };
+            ConstrainedBox::new(
+                Container::new(
+                    Align::new(glyph(WarpIcon::SidebarPlus, colors::BUTTON_INK(), 20.)).finish(),
+                )
+                .with_background_color(fill)
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(12.)))
+                .finish(),
+            )
+            .with_width(44.)
+            .with_height(44.)
+            .finish()
+        })
+        .with_cursor(Cursor::PointingHand)
+        .on_click(|ctx, _, _| {
+            ctx.dispatch_typed_action(WorkspaceAction::AddDefaultTab);
+        })
+        .finish()
+    }
+
+    /// Varp: rows inside a section ordered by what they need: needs you first, then working,
+    /// done, pending, plain shells, inactive last. Rows of one status keep their stored order.
+    pub(super) fn sorted_by_status(
+        mut rows: Vec<(usize, Option<Vec<PaneId>>)>,
+        workspace: &Workspace,
+        app: &AppContext,
+    ) -> Vec<(usize, Option<Vec<PaneId>>)> {
+        let order = |status: RowStatus| match status {
+            RowStatus::Needs => 0,
+            RowStatus::Working => 1,
+            RowStatus::Done => 2,
+            RowStatus::Pending => 3,
+            RowStatus::Shell => 4,
+            RowStatus::Idle => 5,
+        };
+        rows.sort_by_cached_key(|(tab_index, _)| {
+            workspace.tabs.get(*tab_index).map_or(6, |tab| {
+                order(tab_status(tab, &workspace.tmux_agent_terminals, app).0)
+            })
+        });
+        rows
+    }
+
     /// WarpOss: the tabs ⌘1..⌘8 reach in the framed sidebar, top to bottom: "Pinned", the
     /// groups' rows, then "Other". Rows in a collapsed group, or in a collapsed "Other", do not
     /// count; ⌘9 is the last of these (Row.dc.html keyHint, CmdNummern.dc.html).
@@ -10261,7 +10477,21 @@ pub(super) mod sidebar {
         let (bg, edge, ink) = if colors::is_dark() {
             (colors_white(26), black(64), rgb(0xf2f2f4))
         } else {
-            (black(15), black(20), rgb(0x3a3a3c))
+            (
+                ColorU {
+                    r: 91,
+                    g: 52,
+                    b: 184,
+                    a: 20,
+                },
+                ColorU {
+                    r: 59,
+                    g: 35,
+                    b: 112,
+                    a: 30,
+                },
+                rgb(0x3b2370),
+            )
         };
         ConstrainedBox::new(
             Container::new(
@@ -10307,102 +10537,284 @@ pub(super) mod sidebar {
             })
     }
 
-    /// The limit rings: one double ring per provider with its name, a hover card with the
-    /// numbers. No row at all while the integration is off or its file is missing.
-    pub(super) fn footer(workspace: &Workspace, app: &AppContext) -> Box<dyn Element> {
-        /// Half the gap between two rings. Each ring's hover area takes its half, so the pointer
-        /// never crosses an unhovered gap on its way to the next ring and the card stays up.
-        const HALF_GAP: f32 = 9.;
+    /// Varp: the foot of the panel: the "+" button, then the usage of one provider (the
+    /// `integrations.limit_rings.provider` setting, "claude" by default) as two thin gauges,
+    /// 5 hours and week, always shown; hovering them opens the card with the numbers. With no
+    /// reading yet the gauges stay empty under the provider's name.
+    pub(super) fn footer(
+        panel: &super::VerticalTabsPanelState,
+        workspace: &Workspace,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        use crate::workspace::tab_settings::TabSettings;
+        use settings::Setting as _;
         let state = &workspace.limit_rings;
-        let Some(rings) = state.rings.as_ref() else {
-            return Empty::new().finish();
-        };
-        let hovered = state
-            .mouse_states
-            .iter()
-            .position(|mouse_state| mouse_state.lock().is_ok_and(|m| m.is_hovered()));
+        let provider = TabSettings::as_ref(app)
+            .limit_rings_provider
+            .value()
+            .trim()
+            .to_ascii_lowercase();
+        let rings = state.rings.as_deref().unwrap_or(&[]);
+        let shown = rings.iter().position(|ring| {
+            provider.is_empty() || ring.name.to_ascii_lowercase().contains(&provider)
+        });
+        let hovered = shown.filter(|index| {
+            state
+                .mouse_states
+                .get(*index)
+                .is_some_and(|m| m.lock().is_ok_and(|m| m.is_hovered()))
+        });
         state.card.sync(
             hovered
                 .and_then(|index| rings.get(index))
                 .map(|ring| ring.card()),
         );
-        let dark = colors::is_dark();
         let font = font(app);
-        let count = rings.len();
-        // One row per look, widest first: rings with names, then rings only. `footer_fit` draws
-        // the first that fits the footer; the names stay in the hover card.
-        let mut rows = Vec::with_capacity(2);
-        for names in [true, false] {
-            let mut row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
-            for (index, (ring, mouse_state)) in rings.iter().zip(&state.mouse_states).enumerate()
-            {
-                let picture = ConstrainedBox::new(
-                    warpui::elements::Image::new(
-                        warpui::assets::asset_cache::AssetSource::Raw {
-                            id: ring.asset_id(dark),
-                        },
-                        warpui::image_cache::CacheOption::BySize,
-                    )
-                    .finish(),
-                )
-                .with_width(20.)
-                .with_height(20.)
-                .finish();
-                let (label_color, weight) = if ring.hot() {
-                    (colors::INK(), Weight::Semibold)
-                } else {
-                    (colors::SUB(), Weight::Normal)
+        let usage: Box<dyn Element> = match shown {
+            Some(index) => {
+                let gauges = usage_gauges(&rings[index], app);
+                let item = match state.mouse_states.get(index) {
+                    Some(mouse_state) => {
+                        Hoverable::new(mouse_state.clone(), move |_| gauges).finish()
+                    }
+                    None => gauges,
                 };
-                let mut item = Flex::row()
-                    .with_cross_axis_alignment(CrossAxisAlignment::Center)
-                    .with_spacing(7.)
-                    .with_child(picture);
-                if names {
-                    item.add_child(
-                        Text::new_inline(ring.name.clone(), font, 11.5)
-                            .with_style(Properties::default().weight(weight))
-                            .with_color(label_color)
-                            .finish(),
+                if hovered.is_none() {
+                    item
+                } else {
+                    // The card hangs above the gauges, inside the sidebar.
+                    let mut stack = Stack::new().with_child(item);
+                    stack.add_positioned_overlay_child(
+                        state.card.render(move |frame| limit_card(frame, font)),
+                        OffsetPositioning::offset_from_parent(
+                            vec2f(0., -10. + CARD_RISE),
+                            ParentOffsetBounds::WindowByPosition,
+                            ParentAnchor::TopLeft,
+                            ChildAnchor::BottomLeft,
+                        ),
                     );
+                    stack.finish()
                 }
-                // Each ring keeps half the gap on both sides in every look, so the hover areas
-                // of neighbours still touch.
-                let item = Container::new(item.finish())
-                    .with_padding(
-                        Padding::uniform(0.)
-                            .with_left(if index == 0 { 0. } else { HALF_GAP })
-                            .with_right(if index + 1 == count { 0. } else { HALF_GAP }),
-                    )
-                    .finish();
-                let item = Hoverable::new(mouse_state.clone(), move |_| item).finish();
-                if index > 0 || hovered.is_none() {
-                    row.add_child(item);
-                    continue;
-                }
-                // Whichever ring is hovered, the card hangs off the first one at the same place:
-                // it opens to the right, inside the sidebar, and morphs to the hovered ring's
-                // numbers.
-                let mut stack = Stack::new().with_child(item);
-                stack.add_positioned_overlay_child(
-                    state.card.render(move |frame| limit_card(frame, font)),
-                    OffsetPositioning::offset_from_parent(
-                        vec2f(0., -10. + CARD_RISE),
-                        ParentOffsetBounds::WindowByPosition,
-                        ParentAnchor::TopLeft,
-                        ChildAnchor::BottomLeft,
-                    ),
-                );
-                row.add_child(stack.finish());
             }
-            rows.push(row.finish());
-        }
+            None => {
+                let name = if provider.is_empty() {
+                    "Usage".to_owned()
+                } else {
+                    display_group_name(&provider)
+                };
+                usage_placeholder(name, app)
+            }
+        };
+        let row = Flex::row()
+            .with_main_axis_size(MainAxisSize::Max)
+            .with_cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_spacing(12.)
+            .with_child(new_session_button(
+                panel.sidebar_plus_mouse_state.clone(),
+                app,
+            ))
+            .with_child(Expanded::new(1., usage).finish())
+            .finish();
         ConstrainedBox::new(
-            Container::new(footer_fit::FirstFit::new(rows).finish())
-                .with_padding(Padding::uniform(0.).with_left(20.).with_right(20.))
+            Container::new(row)
+                .with_padding(
+                    Padding::uniform(0.)
+                        .with_left(14.)
+                        .with_right(14.)
+                        .with_bottom(14.),
+                )
                 .finish(),
         )
         .with_height(FOOTER_HEIGHT)
         .finish()
+    }
+
+    /// The provider's name over its two gauges.
+    fn usage_gauges(ring: &super::limit_rings::Ring, app: &AppContext) -> Box<dyn Element> {
+        let hot = ring.hot();
+        Flex::column()
+            .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .with_spacing(3.)
+            .with_child(
+                text(
+                    ring.name.clone(),
+                    11.,
+                    if hot { colors::INK() } else { colors::SUB() },
+                    Weight::Semibold,
+                    app,
+                )
+                .finish(),
+            )
+            .with_child(gauge("5 h", ring.five_hours, app))
+            .with_child(gauge("Week", ring.week, app))
+            .finish()
+    }
+
+    /// The gauges with nothing to show yet.
+    fn usage_placeholder(name: String, app: &AppContext) -> Box<dyn Element> {
+        Flex::column()
+            .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .with_spacing(3.)
+            .with_child(text(name, 11., colors::SUB(), Weight::Semibold, app).finish())
+            .with_child(gauge("5 h", None, app))
+            .with_child(gauge("Week", None, app))
+            .finish()
+    }
+
+    /// One gauge: label, a 4 px bar, the percent ("—" while unknown; ink when 80 % or more).
+    fn gauge(
+        label: &str,
+        window: Option<super::limit_rings::Window>,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let used = window.map(|w| w.used);
+        let fraction = used.map_or(0., |p| f32::from(p) / 100.);
+        let hot = window.is_some_and(|w| w.exact >= super::limit_rings::HOT_PERCENT);
+        let value = used.map_or("—".to_owned(), |p| format!("{p}%"));
+        let (value_color, value_weight) = if hot {
+            (colors::NEEDS_TEXT(), Weight::Semibold)
+        } else {
+            (colors::SUB(), Weight::Normal)
+        };
+        Flex::row()
+            .with_main_axis_size(MainAxisSize::Max)
+            .with_cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_spacing(6.)
+            .with_child(
+                ConstrainedBox::new(text(label, 10., colors::SUB(), Weight::Normal, app).finish())
+                    .with_width(30.)
+                    .finish(),
+            )
+            .with_child(Expanded::new(1., bar(fraction)).finish())
+            .with_child(
+                ConstrainedBox::new(text(value, 10., value_color, value_weight, app).finish())
+                    .with_width(30.)
+                    .finish(),
+            )
+            .finish()
+    }
+
+    /// A 4 px track with `fraction` of it filled.
+    fn bar(fraction: f32) -> Box<dyn Element> {
+        let fraction = fraction.clamp(0., 1.);
+        let mut fill = Flex::row().with_main_axis_size(MainAxisSize::Max);
+        if fraction > 0. {
+            fill.add_child(
+                Expanded::new(
+                    fraction,
+                    Container::new(Empty::new().finish())
+                        .with_background_color(colors::GAUGE_FILL())
+                        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(2.)))
+                        .finish(),
+                )
+                .finish(),
+            );
+        }
+        if fraction < 1. {
+            fill.add_child(Expanded::new(1. - fraction, Empty::new().finish()).finish());
+        }
+        ConstrainedBox::new(
+            Container::new(fill.finish())
+                .with_background_color(colors::GAUGE_TRACK())
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(2.)))
+                .finish(),
+        )
+        .with_height(4.)
+        .finish()
+    }
+
+    /// Varp: the design's 48 px grid, 1 px lines, drawn over the window tint and under the
+    /// content. It fills whatever it is given and takes no events.
+    pub(in crate::workspace::view) mod grid {
+        use pathfinder_geometry::rect::RectF;
+        use pathfinder_geometry::vector::{Vector2F, vec2f};
+        use warpui::elements::Point;
+        use warpui::event::DispatchedEvent;
+        use warpui::{
+            AfterLayoutContext, AppContext, Element, EventContext, LayoutContext, PaintContext,
+            SizeConstraint,
+        };
+
+        use super::colors;
+
+        const STEP: f32 = 48.;
+
+        #[derive(Default)]
+        pub struct Grid {
+            size: Option<Vector2F>,
+            origin: Option<Point>,
+        }
+
+        impl Grid {
+            pub fn new() -> Self {
+                Self::default()
+            }
+        }
+
+        impl Element for Grid {
+            fn layout(
+                &mut self,
+                constraint: SizeConstraint,
+                _ctx: &mut LayoutContext,
+                _app: &AppContext,
+            ) -> Vector2F {
+                let max = constraint.max;
+                let size = if max.x().is_finite() && max.y().is_finite() {
+                    max
+                } else {
+                    constraint.min
+                };
+                self.size = Some(size);
+                size
+            }
+
+            fn after_layout(&mut self, _ctx: &mut AfterLayoutContext, _app: &AppContext) {}
+
+            fn paint(&mut self, origin: Vector2F, ctx: &mut PaintContext, _app: &AppContext) {
+                self.origin = Some(Point::from_vec2f(origin, ctx.scene.z_index()));
+                let Some(size) = self.size else {
+                    return;
+                };
+                let color = colors::GRID();
+                let mut x = STEP;
+                while x < size.x() {
+                    ctx.scene
+                        .draw_rect_without_hit_recording(RectF::new(
+                            origin + vec2f(x, 0.),
+                            vec2f(1., size.y()),
+                        ))
+                        .with_background(color);
+                    x += STEP;
+                }
+                let mut y = STEP;
+                while y < size.y() {
+                    ctx.scene
+                        .draw_rect_without_hit_recording(RectF::new(
+                            origin + vec2f(0., y),
+                            vec2f(size.x(), 1.),
+                        ))
+                        .with_background(color);
+                    y += STEP;
+                }
+            }
+
+            fn dispatch_event(
+                &mut self,
+                _event: &DispatchedEvent,
+                _ctx: &mut EventContext,
+                _app: &AppContext,
+            ) -> bool {
+                false
+            }
+
+            fn size(&self) -> Option<Vector2F> {
+                self.size
+            }
+
+            fn origin(&self) -> Option<Point> {
+                self.origin
+            }
+        }
     }
 
     /// The footer's rows, widest first: each is laid out with the constraint the footer gets, and
@@ -10410,6 +10822,7 @@ pub(super) mod sidebar {
     /// clipped. It never reports more than that max, so the footer cannot widen the sidebar (a
     /// Flex row reports its full width even when it overflows, and the sidebar's column takes the
     /// widest child).
+    #[allow(dead_code)]
     pub(in crate::workspace::view) mod footer_fit {
         use pathfinder_geometry::vector::{Vector2F, vec2f};
         use warpui::elements::Point;
@@ -10603,13 +11016,13 @@ pub(super) mod sidebar {
             )
         } else {
             (
-                rgb(0x1d1d1f),
-                rgb(0x6e6e73),
-                rgb(0xa1a1a6),
-                black(20),
+                rgb(0x2a1f45),
+                rgb(0x5e5478),
+                rgb(0x8f85ad),
+                ColorU::new(91, 52, 184, 24),
                 ColorU::new(255, 255, 255, 255),
-                black(26),
-                black(31),
+                ColorU::new(59, 35, 112, 26),
+                ColorU::new(59, 35, 112, 40),
             )
         };
         // Turning up, the whole card fades in.
@@ -10819,7 +11232,11 @@ pub(super) mod sidebar {
         workspace: &Workspace,
     ) -> Option<(usize, Option<crate::workspace::tab_group::TabGroupId>)> {
         let target = workspace.sidebar_drop_target?;
-        if !workspace.tabs.iter().any(|tab| tab.draggable_state.is_dragging()) {
+        if !workspace
+            .tabs
+            .iter()
+            .any(|tab| tab.draggable_state.is_dragging())
+        {
             return None;
         }
         Some((target.before_index(&workspace.tabs)?, target.group))
@@ -10872,15 +11289,18 @@ pub(super) mod sidebar {
             .get(&tab.pane_group.id())
             .map(|path| tilde_path(path))
             .or_else(|| {
-                pane_group.visible_pane_ids().into_iter().find_map(|pane_id| {
-                    let TypedPane::Terminal(terminal_pane) =
-                        pane_group.resolve_pane_type(pane_id, app)
-                    else {
-                        return None;
-                    };
-                    let terminal_view = terminal_pane.terminal_view(app);
-                    resolved_terminal_working_directory(terminal_view.as_ref(app), app)
-                })
+                pane_group
+                    .visible_pane_ids()
+                    .into_iter()
+                    .find_map(|pane_id| {
+                        let TypedPane::Terminal(terminal_pane) =
+                            pane_group.resolve_pane_type(pane_id, app)
+                        else {
+                            return None;
+                        };
+                        let terminal_view = terminal_pane.terminal_view(app);
+                        resolved_terminal_working_directory(terminal_view.as_ref(app), app)
+                    })
             })
             .unwrap_or_default();
         let time = status_time(status, terminal_view_id, app);
@@ -11623,6 +12043,11 @@ pub(in crate::workspace::view) mod limit_rings {
     }
 
     impl Ring {
+        /// Varp: Claude's ring is pink, every other provider's violet.
+        fn is_claude(&self) -> bool {
+            self.name.to_ascii_lowercase().contains("claude")
+        }
+
         fn used(&self) -> impl Iterator<Item = f64> + '_ {
             [self.five_hours, self.week]
                 .into_iter()
@@ -11644,12 +12069,13 @@ pub(in crate::workspace::view) mod limit_rings {
         pub fn asset_id(&self, dark: bool) -> String {
             let pct = |w: Option<Window>| w.map_or("x".to_owned(), |w| w.used.to_string());
             format!(
-                "warposs-limit-ring:{}:{}:{}{}{}",
+                "warposs-limit-ring:{}:{}:{}{}{}{}",
                 pct(self.week),
                 pct(self.five_hours),
                 u8::from(dark),
                 u8::from(self.hot()),
                 u8::from(self.full()),
+                u8::from(self.is_claude()),
             )
         }
 
@@ -11669,10 +12095,25 @@ pub(in crate::workspace::view) mod limit_rings {
 
         /// The 20 px double ring as SVG (geometry from LimitsRing.dc.html).
         fn svg(&self, dark: bool) -> String {
+            // Varp: the week ring is lilac, the 5 hour ring the provider's colour (Claude pink,
+            // Codex violet); hot, the inner ring takes the ink.
+            let claude = self.is_claude();
             let (track, track_opacity, outer, inner, ink) = if dark {
-                ("#FFFFFF", 0.10, "#636366", "#8E8E93", "#F2F2F4")
+                (
+                    "#FFFFFF",
+                    0.10,
+                    "#6E5A9E",
+                    if claude { "#FF8CC4" } else { "#B9A3EC" },
+                    "#F2F2F4",
+                )
             } else {
-                ("#000000", 0.08, "#A1A1A6", "#8E8E93", "#1D1D1F")
+                (
+                    "#5B34B8",
+                    0.10,
+                    "#B9A3EC",
+                    if claude { "#FF0082" } else { "#5B34B8" },
+                    "#2A1F45",
+                )
             };
             let inner = if self.hot() { ink } else { inner };
             let mut svg = String::from(

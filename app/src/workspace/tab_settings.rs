@@ -326,6 +326,41 @@ settings::macros::implement_setting_for_enum!(
     description: "Display mode for the vertical tab bar.",
 );
 
+/// Varp: which palette the framed sidebar paints. The design is a light lavender panel next to
+/// a dark terminal, so the sidebar no longer follows the theme by default.
+#[derive(
+    Default,
+    Debug,
+    serde::Serialize,
+    serde::Deserialize,
+    PartialEq,
+    Copy,
+    Clone,
+    schemars::JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(
+    description = "The sidebar's palette: light, dark, or following the theme.",
+    rename_all = "snake_case"
+)]
+pub enum SidebarScheme {
+    #[default]
+    Light,
+    Dark,
+    Theme,
+}
+
+settings::macros::implement_setting_for_enum!(
+    SidebarScheme,
+    TabSettings,
+    SupportedPlatforms::ALL,
+    SyncToCloud::Never,
+    surface: settings::SettingSurfaces::GUI,
+    private: false,
+    toml_path: "appearance.vertical_tabs.sidebar_scheme",
+    description: "The sidebar's palette: light (the Varp design), dark, or theme (light or dark after the active theme).",
+);
+
 #[derive(
     Default,
     Debug,
@@ -543,6 +578,7 @@ define_settings_group!(TabSettings, settings: [
     vertical_tabs_display_granularity: VerticalTabsDisplayGranularity,
     vertical_tabs_tab_item_mode: VerticalTabsTabItemMode,
     vertical_tabs_view_mode: VerticalTabsViewMode,
+    sidebar_scheme: SidebarScheme,
     vertical_tabs_primary_info: VerticalTabsPrimaryInfo,
     vertical_tabs_compact_subtitle: VerticalTabsCompactSubtitle,
     vertical_tabs_show_pr_link: VerticalTabsShowPrLink {
@@ -612,6 +648,18 @@ define_settings_group!(TabSettings, settings: [
         storage_key: "IntegrationsLimitRingsFile",
         toml_path: "integrations.limit_rings.file",
         description: "Path of an optional JSON file with more providers for the limit rings (a leading ~ is the home folder). Its entries replace Varp's own readings of the same name.",
+    },
+    // Varp: the footer shows one provider's usage, always; the hover card has its numbers.
+    limit_rings_provider: LimitRingsProvider {
+        type: String,
+        default: "claude".to_string(),
+        supported_platforms: SupportedPlatforms::ALL,
+        sync_to_cloud: SyncToCloud::Never,
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        storage_key: "IntegrationsLimitRingsProvider",
+        toml_path: "integrations.limit_rings.provider",
+        description: "The provider whose usage the sidebar's footer shows (a case-insensitive part of its name, \"claude\" by default). Empty shows the first provider read.",
     },
     tmux_sync_enabled: TmuxSyncEnabled {
         type: bool,
