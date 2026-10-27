@@ -1,0 +1,25 @@
+name: Céramique violet nuit
+accent: '#FF0082'
+cursor: '#FF0082'
+background: '#2A1850'
+foreground: '#FFFFFF'
+details: darker
+terminal_colors:
+  normal:
+    black: '#1C1036'
+    red: '#FF6B7A'
+    green: '#6EE7A8'
+    yellow: '#FFD36E'
+    blue: '#8FB4FF'
+    magenta: '#FF5FAE'
+    cyan: '#6FE3F0'
+    white: '#C9BCE8'
+  bright:
+    black: '#6E5A9E'
+    red: '#FF8E9A'
+    green: '#93F0BF'
+    yellow: '#FFE29A'
+    blue: '#B3CCFF'
+    magenta: '#FF8CC4'
+    cyan: '#9BEEF6'
+    white: '#FFFFFF'
