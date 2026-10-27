@@ -7,17 +7,17 @@ use warpui::{EntityId, UpdateView, ViewContext};
 use super::{Workspace, group_member_indices};
 use crate::menu::{MenuItem, MenuItemFields};
 use crate::tab::{MOVE_TO_GROUP_LABEL, TabData};
+#[cfg(not(target_family = "wasm"))]
+use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
 use crate::workspace::action::{TabContextMenuAnchor, WorkspaceAction};
 use crate::workspace::tab_group::{TabGroup, TabGroupId};
 #[cfg(not(target_family = "wasm"))]
-use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
-#[cfg(not(target_family = "wasm"))]
 use crate::workspace::tab_settings::TabSettings;
+use crate::workspace::util::PaneViewLocator;
 #[cfg(not(target_family = "wasm"))]
 use settings::Setting as _;
 #[cfg(not(target_family = "wasm"))]
 use warpui::SingletonEntity as _;
-use crate::workspace::util::PaneViewLocator;
 
 // TODO(johnturcoo) move tab grouping helpers here from workspace/view.rs.
 impl Workspace {
@@ -978,7 +978,11 @@ fn tmux_sync_enabled(ctx: &warpui::AppContext) -> bool {
 /// renames and regroups sessions with plain tmux commands.
 #[cfg(not(target_family = "wasm"))]
 fn tmux_session_script(ctx: &warpui::AppContext) -> Option<std::path::PathBuf> {
-    let script = TabSettings::as_ref(ctx).tmux_session_script.value().trim().to_owned();
+    let script = TabSettings::as_ref(ctx)
+        .tmux_session_script
+        .value()
+        .trim()
+        .to_owned();
     if script.is_empty() {
         return None;
     }
@@ -986,7 +990,10 @@ fn tmux_session_script(ctx: &warpui::AppContext) -> Option<std::path::PathBuf> {
     if path.exists() {
         Some(path)
     } else {
-        log::warn!("tmux session script {} does not exist; using tmux commands", path.display());
+        log::warn!(
+            "tmux session script {} does not exist; using tmux commands",
+            path.display()
+        );
         None
     }
 }
@@ -1148,16 +1155,19 @@ impl Workspace {
         read_at: std::time::Instant,
         ctx: &mut ViewContext<Self>,
     ) {
-        let open_tabs: HashSet<EntityId> = self.tabs.iter().map(|tab| tab.pane_group.id()).collect();
+        let open_tabs: HashSet<EntityId> =
+            self.tabs.iter().map(|tab| tab.pane_group.id()).collect();
         let mut tab_sessions: std::collections::HashMap<EntityId, tmux_agents::ClientSession> =
             std::collections::HashMap::new();
         self.tmux_tab_groups.retain(|id, _| open_tabs.contains(id));
-        self.tmux_tab_session_names.retain(|id, _| open_tabs.contains(id));
+        self.tmux_tab_session_names
+            .retain(|id, _| open_tabs.contains(id));
         self.tmux_tab_flags.retain(|id, _| open_tabs.contains(id));
         self.tmux_tab_pins.retain(|id, _| open_tabs.contains(id));
         let mut flags_changed = false;
         let paths_before = std::mem::take(&mut self.tmux_tab_paths);
-        self.tmux_rename_settle.retain(|id, _| open_tabs.contains(id));
+        self.tmux_rename_settle
+            .retain(|id, _| open_tabs.contains(id));
         let mut regrouped = false;
         let mut synced = HashSet::new();
         for &(pane_group_id, pid) in shells {
@@ -1247,8 +1257,8 @@ impl Workspace {
         if self.current_workspace_state.is_tab_being_dragged || self.is_group_being_dragged {
             return;
         }
-        let fresh = !self.tmux_layout.writing
-            && read_sees_write(self.tmux_layout.written_at, read_at);
+        let fresh =
+            !self.tmux_layout.writing && read_sees_write(self.tmux_layout.written_at, read_at);
         if tmux_layout::should_adopt(read_rev, self.tmux_layout.rev, fresh) {
             let tabs = self.layout_tabs(tab_sessions);
             let order: Vec<EntityId> = tmux_layout::adopted_order(&tabs, &tmux_groups)
@@ -1363,7 +1373,11 @@ impl Workspace {
             (tab.inactive, tab.marked_unread) = in_tmux;
             self.tmux_tab_flags.insert(
                 pane_group_id,
-                TmuxTabFlags { inactive: in_tmux.0, unread: in_tmux.1, written_at: None },
+                TmuxTabFlags {
+                    inactive: in_tmux.0,
+                    unread: in_tmux.1,
+                    written_at: None,
+                },
             );
             return changed;
         };
@@ -1371,8 +1385,18 @@ impl Workspace {
         let mut changed = false;
         let mut wrote = false;
         for (option, in_app, in_tmux, last) in [
-            ("@warp_inactive", &mut tab.inactive, in_tmux.0, &mut agreed.inactive),
-            ("@warp_unread", &mut tab.marked_unread, in_tmux.1, &mut agreed.unread),
+            (
+                "@warp_inactive",
+                &mut tab.inactive,
+                in_tmux.0,
+                &mut agreed.inactive,
+            ),
+            (
+                "@warp_unread",
+                &mut tab.marked_unread,
+                in_tmux.1,
+                &mut agreed.unread,
+            ),
         ] {
             if *in_app != *last {
                 tmux_agents::set_session_flag(&session.id, option, *in_app);
@@ -1512,10 +1536,13 @@ impl Workspace {
             }
         };
         if !take_tmux {
-            let agreed = self.tmux_tab_groups.entry(pane_group_id).or_insert(TmuxTabGroup {
-                name: session.group.clone(),
-                written_at: None,
-            });
+            let agreed = self
+                .tmux_tab_groups
+                .entry(pane_group_id)
+                .or_insert(TmuxTabGroup {
+                    name: session.group.clone(),
+                    written_at: None,
+                });
             // New to the app (first match) or changed in the app: the session takes it. A push
             // that failed is not retried; the next fresh read then takes the session's group.
             if agreed.name != current {
@@ -1557,7 +1584,10 @@ impl Workspace {
         }
         self.tmux_tab_groups.insert(
             pane_group_id,
-            TmuxTabGroup { name: session.group.clone(), written_at: None },
+            TmuxTabGroup {
+                name: session.group.clone(),
+                written_at: None,
+            },
         );
         true
     }
@@ -1579,7 +1609,9 @@ impl Workspace {
         }
         if !settle.warned && settle.started.elapsed() >= TMUX_RENAME_WARN {
             settle.warned = true;
-            log::warn!("tmux session {session_name} did not take the tab's new name; keeping the typed title");
+            log::warn!(
+                "tmux session {session_name} did not take the tab's new name; keeping the typed title"
+            );
         }
         true
     }
@@ -1725,10 +1757,16 @@ fn claude_screen(view: &crate::terminal::TerminalView) -> (String, bool) {
     let block = model.block_list().active_block();
     if model.is_alt_screen_active() {
         let answerable = !claude_waits::dialog::runs_multiplexer(&block.command_to_string());
-        return (model.alt_screen().output_to_string(), ANSWER_FROM_NOTIFICATIONS && answerable);
+        return (
+            model.alt_screen().output_to_string(),
+            ANSWER_FROM_NOTIFICATIONS && answerable,
+        );
     }
     let rows = model.block_list().size().rows();
-    (block.output_grid().contents_to_string(false, Some(rows)), ANSWER_FROM_NOTIFICATIONS)
+    (
+        block.output_grid().contents_to_string(false, Some(rows)),
+        ANSWER_FROM_NOTIFICATIONS,
+    )
 }
 
 /// ponytail: Allow and Deny type keys into the pty, which can race the user's own keys, reach
@@ -1915,12 +1953,14 @@ impl Workspace {
         match notify::act(click.action.as_deref(), card, answerable) {
             Act::Open => true,
             Act::Refuse(reason) => {
-                let target = entry.map(|(_, target)| target).unwrap_or_else(|| NoticeTarget {
-                    pane_group_id: click.pane_group_id,
-                    pane_id: click.pane_id,
-                    title: "Claude Code".to_owned(),
-                    answerable: false,
-                });
+                let target = entry
+                    .map(|(_, target)| target)
+                    .unwrap_or_else(|| NoticeTarget {
+                        pane_group_id: click.pane_group_id,
+                        pane_id: click.pane_id,
+                        title: "Claude Code".to_owned(),
+                        answerable: false,
+                    });
                 self.claude_notice_refused(terminal, &target, reason, ctx);
                 false
             }
@@ -1984,9 +2024,12 @@ impl Workspace {
             };
             view.update(ctx, |view, ctx| view.write_to_pty(bytes, ctx));
         }
-        ctx.spawn(warpui::r#async::Timer::after(KEY_STEP), move |me, _, ctx| {
-            me.step_claude_answer(terminal, target, answer, ctx);
-        });
+        ctx.spawn(
+            warpui::r#async::Timer::after(KEY_STEP),
+            move |me, _, ctx| {
+                me.step_claude_answer(terminal, target, answer, ctx);
+            },
+        );
     }
 
     /// The terminal a notification points at, if it is still shown in its tab.
@@ -2015,10 +2058,16 @@ impl Workspace {
         ctx: &mut ViewContext<Self>,
     ) {
         let category = claude_waits::notify::OPEN_ONLY;
-        self.send_claude_notice(terminal, target, next_notice_id(), category, reason.to_owned(), ctx);
+        self.send_claude_notice(
+            terminal,
+            target,
+            next_notice_id(),
+            category,
+            reason.to_owned(),
+            ctx,
+        );
     }
 }
-
 
 /// Sessions any window of this app opened a tab for recently (`tmux_adopt::AdoptGuard`).
 #[cfg(not(target_family = "wasm"))]
@@ -2105,7 +2154,9 @@ impl Workspace {
         // The framework takes the view being updated out of its window's view map, so this
         // workspace is missing from views_of_type above; without counting it here no window
         // ever adopted.
-        let own_tabs = self.uses_framed_sidebar_layout(ctx).then(|| self.tabs.len());
+        let own_tabs = self
+            .uses_framed_sidebar_layout(ctx)
+            .then(|| self.tabs.len());
         tmux_adopt::count_own_window(&mut windows, self.window_id, own_tabs);
         tmux_adopt::pick_adopter(&windows) == Some(self.window_id)
     }
@@ -2202,8 +2253,10 @@ mod tmux_agents {
     /// as no tmux or no server, yields an empty set.
     pub(super) fn tmux_agent_shell_pids() -> HashSet<u32> {
         let tmux = tmux_binary();
-        let Some(panes) = run(tmux, &["list-panes", "-a", "-F", "#{session_name}\t#{pane_pid}"])
-        else {
+        let Some(panes) = run(
+            tmux,
+            &["list-panes", "-a", "-F", "#{session_name}\t#{pane_pid}"],
+        ) else {
             return HashSet::new();
         };
         let Some(processes) = run("/bin/ps", &["-A", "-o", "pid=,ppid=,comm="]) else {
@@ -2227,8 +2280,10 @@ mod tmux_agents {
             return HashSet::new();
         }
 
-        let Some(clients) = run(tmux, &["list-clients", "-F", "#{client_pid}\t#{session_name}"])
-        else {
+        let Some(clients) = run(
+            tmux,
+            &["list-clients", "-F", "#{client_pid}\t#{session_name}"],
+        ) else {
             return HashSet::new();
         };
         let mut shells = HashSet::new();
@@ -2713,7 +2768,10 @@ pub(in crate::workspace::view) mod tmux_layout {
             .iter()
             .map(|name| {
                 if app.contains(name) {
-                    known_in_list.next().cloned().unwrap_or_else(|| name.clone())
+                    known_in_list
+                        .next()
+                        .cloned()
+                        .unwrap_or_else(|| name.clone())
                 } else {
                     name.clone()
                 }
@@ -3365,7 +3423,9 @@ pub(in crate::workspace::view) mod claude_waits {
         /// The lowest ❯ list on `screen`, read as warp-mobile's bridge reads it (`dialogOnScreen`).
         pub(in crate::workspace::view) fn dialog_on_screen(screen: &str) -> Option<ScreenDialog> {
             let lines: Vec<&str> = screen.split('\n').map(str::trim_end).collect();
-            let c = lines.iter().rposition(|line| cursor_column(line).is_some())?;
+            let c = lines
+                .iter()
+                .rposition(|line| cursor_column(line).is_some())?;
             let col = cursor_column(lines[c])?;
             let edge = |line: &str| {
                 line.trim().is_empty()
@@ -3474,10 +3534,12 @@ pub(in crate::workspace::view) mod claude_waits {
             let question = dialog.body.last().unwrap_or(&dialog.title);
             // An AskUserQuestion dialog can ask "Do you want to …?" too; it always offers
             // "Type something.", which a permission never does.
-            let asks = dialog
-                .options
-                .iter()
-                .any(|option| option.trim_start_matches("[ ]").trim().starts_with("Type something"));
+            let asks = dialog.options.iter().any(|option| {
+                option
+                    .trim_start_matches("[ ]")
+                    .trim()
+                    .starts_with("Type something")
+            });
             if !asks && question.starts_with("Do you want to ") && question.ends_with('?') {
                 return Some(Card::Approval(dialog));
             }
@@ -3492,7 +3554,10 @@ pub(in crate::workspace::view) mod claude_waits {
                 .find(|word| !word.contains('=') && !matches!(*word, "exec" | "command" | "env"))
                 .and_then(|program| program.rsplit('/').next())
                 .is_some_and(|program| {
-                    matches!(program, "tmux" | "screen" | "zellij" | "byobu" | "dtach" | "abduco")
+                    matches!(
+                        program,
+                        "tmux" | "screen" | "zellij" | "byobu" | "dtach" | "abduco"
+                    )
                 })
         }
 
@@ -3570,7 +3635,10 @@ pub(in crate::workspace::view) mod claude_waits {
             fn a_permission_dialog_reads_as_the_phone_reads_it() {
                 let dialog = dialog_on_screen(PERMISSION).unwrap();
                 assert_eq!(dialog.title, "Create file");
-                assert_eq!(dialog.body.last().map(String::as_str), Some("Do you want to create x?"));
+                assert_eq!(
+                    dialog.body.last().map(String::as_str),
+                    Some("Do you want to create x?")
+                );
                 assert_eq!(
                     dialog.options,
                     [
@@ -3593,9 +3661,15 @@ pub(in crate::workspace::view) mod claude_waits {
 
             #[test]
             fn only_a_tool_permission_gets_allow_and_deny() {
-                assert!(matches!(card_on_screen(PERMISSION), Some(Card::Approval(_))));
+                assert!(matches!(
+                    card_on_screen(PERMISSION),
+                    Some(Card::Approval(_))
+                ));
                 assert!(matches!(card_on_screen(OTHER), Some(Card::Approval(_))));
-                assert!(matches!(card_on_screen(&bash_prompt()), Some(Card::Approval(_))));
+                assert!(matches!(
+                    card_on_screen(&bash_prompt()),
+                    Some(Card::Approval(_))
+                ));
                 // A question that happens to ask "Do you want to …?" is no permission.
                 assert!(matches!(card_on_screen(ASK), Some(Card::Dialog(_))));
                 assert_eq!(card_on_screen(PLAIN), None);
@@ -3613,8 +3687,14 @@ pub(in crate::workspace::view) mod claude_waits {
 
             #[test]
             fn a_permission_names_what_claude_wants_never_the_tip() {
-                assert_eq!(approval_subject(&dialog_on_screen(PERMISSION).unwrap()), "/tmp/x");
-                assert_eq!(approval_subject(&dialog_on_screen(OTHER).unwrap()), "rm -rf build");
+                assert_eq!(
+                    approval_subject(&dialog_on_screen(PERMISSION).unwrap()),
+                    "/tmp/x"
+                );
+                assert_eq!(
+                    approval_subject(&dialog_on_screen(OTHER).unwrap()),
+                    "rm -rf build"
+                );
                 let bash = dialog_on_screen(&bash_prompt()).unwrap();
                 assert_eq!(approval_subject(&bash), "Write current date to file");
             }
@@ -3719,7 +3799,9 @@ pub(in crate::workspace::view) mod claude_waits {
             window_active: bool,
             active_tab: Option<T>,
         ) -> Option<T> {
-            (app_active && window_active).then_some(active_tab).flatten()
+            (app_active && window_active)
+                .then_some(active_tab)
+                .flatten()
         }
 
         /// Brings `entries` up to `waiting` (each terminal whose Claude waits, and what its screen
@@ -3815,7 +3897,9 @@ pub(in crate::workspace::view) mod claude_waits {
         ) -> Act {
             let answer = matches!(action, Some(ALLOW | DENY));
             match card {
-                Some(card @ Card::Approval(dialog)) if answer && is_permission(card, answerable) => {
+                Some(card @ Card::Approval(dialog))
+                    if answer && is_permission(card, answerable) =>
+                {
                     Act::Pick(if action == Some(ALLOW) {
                         0
                     } else {
@@ -3839,11 +3923,15 @@ pub(in crate::workspace::view) mod claude_waits {
                     } else {
                         OPEN_ONLY
                     },
-                    format!("Needs you: Allow {}?", cut(dialog::approval_subject(dialog), 200)),
+                    format!(
+                        "Needs you: Allow {}?",
+                        cut(dialog::approval_subject(dialog), 200)
+                    ),
                 ),
-                Card::Dialog(dialog) => {
-                    (OPEN_ONLY, cut(dialog.body.last().unwrap_or(&dialog.title), 300))
-                }
+                Card::Dialog(dialog) => (
+                    OPEN_ONLY,
+                    cut(dialog.body.last().unwrap_or(&dialog.title), 300),
+                ),
                 Card::Waiting(message) => (OPEN_ONLY, cut(message, 300)),
             }
         }
@@ -3888,8 +3976,14 @@ pub(in crate::workspace::view) mod claude_waits {
                 assert_eq!(act(Some(ALLOW), Some(&card), true), Act::Pick(0));
                 assert_eq!(act(Some(DENY), Some(&card), true), Act::Pick(2));
                 // The dialog is gone or was replaced: nothing is pressed.
-                assert_eq!(act(Some(ALLOW), None, true), Act::Refuse(dialog::DIALOG_CHANGED));
-                assert_eq!(act(Some(DENY), None, true), Act::Refuse(dialog::DIALOG_CHANGED));
+                assert_eq!(
+                    act(Some(ALLOW), None, true),
+                    Act::Refuse(dialog::DIALOG_CHANGED)
+                );
+                assert_eq!(
+                    act(Some(DENY), None, true),
+                    Act::Refuse(dialog::DIALOG_CHANGED)
+                );
                 assert_eq!(act(Some("open"), None, true), Act::Open);
                 assert_eq!(act(None, Some(&card), true), Act::Open);
             }
@@ -3929,7 +4023,10 @@ pub(in crate::workspace::view) mod claude_waits {
                 let mut entries = HashMap::new();
                 let changes = update(
                     &mut entries,
-                    vec![(1, read(permission(PERMISSION))), (2, read(permission(OTHER)))],
+                    vec![
+                        (1, read(permission(PERMISSION))),
+                        (2, read(permission(OTHER))),
+                    ],
                     &none(),
                     &none(),
                     ids(),
@@ -3944,16 +4041,40 @@ pub(in crate::workspace::view) mod claude_waits {
             fn the_terminal_in_view_gets_no_notification() {
                 let mut entries = HashMap::new();
                 let seen = HashSet::from([1]);
-                let first = update(&mut entries, vec![(1, read(permission(PERMISSION)))], &seen, &none(), ids());
+                let first = update(
+                    &mut entries,
+                    vec![(1, read(permission(PERMISSION)))],
+                    &seen,
+                    &none(),
+                    ids(),
+                );
                 assert_eq!(first, []);
                 // Looked away: the dialog was seen, so it still does not notify.
-                let away = update(&mut entries, vec![(1, read(permission(PERMISSION)))], &none(), &none(), ids());
+                let away = update(
+                    &mut entries,
+                    vec![(1, read(permission(PERMISSION)))],
+                    &none(),
+                    &none(),
+                    ids(),
+                );
                 assert_eq!(away, []);
                 // Notified, then its terminal comes into view: taken back.
                 let mut entries = HashMap::new();
-                update(&mut entries, vec![(2, read(permission(OTHER)))], &none(), &none(), ids());
+                update(
+                    &mut entries,
+                    vec![(2, read(permission(OTHER)))],
+                    &none(),
+                    &none(),
+                    ids(),
+                );
                 let seen = HashSet::from([2]);
-                let back = update(&mut entries, vec![(2, read(permission(OTHER)))], &seen, &none(), ids());
+                let back = update(
+                    &mut entries,
+                    vec![(2, read(permission(OTHER)))],
+                    &seen,
+                    &none(),
+                    ids(),
+                );
                 assert_eq!(back, [Change::TakeBack("n1".to_owned())]);
             }
 
@@ -3968,7 +4089,13 @@ pub(in crate::workspace::view) mod claude_waits {
             #[test]
             fn an_answered_dialog_takes_its_notification_back() {
                 let mut entries = HashMap::new();
-                update(&mut entries, vec![(1, read(permission(PERMISSION)))], &none(), &none(), ids());
+                update(
+                    &mut entries,
+                    vec![(1, read(permission(PERMISSION)))],
+                    &none(),
+                    &none(),
+                    ids(),
+                );
                 // Answered in the terminal: Claude no longer waits.
                 let changes = update(&mut entries, vec![], &none(), &none(), ids());
                 assert_eq!(changes, [Change::TakeBack("n1".to_owned())]);
@@ -3991,9 +4118,24 @@ pub(in crate::workspace::view) mod claude_waits {
                 assert_eq!(first, [Change::Post(1)]);
                 // The user moved the ❯: the same dialog, no second notification.
                 let moved = read(permission(&permission_at(1)));
-                assert_eq!(update(&mut entries, vec![(1, moved)], &none(), &none(), &mut new_id), []);
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, moved)],
+                        &none(),
+                        &none(),
+                        &mut new_id
+                    ),
+                    []
+                );
                 // Another dialog in its place: the old one goes, the new one posts.
-                let next = update(&mut entries, vec![(1, read(permission(OTHER)))], &none(), &none(), &mut new_id);
+                let next = update(
+                    &mut entries,
+                    vec![(1, read(permission(OTHER)))],
+                    &none(),
+                    &none(),
+                    &mut new_id,
+                );
                 assert_eq!(next, [Change::TakeBack("n1".to_owned()), Change::Post(1)]);
                 assert_eq!(entries[&1].id, "n2");
             }
@@ -4003,17 +4145,53 @@ pub(in crate::workspace::view) mod claude_waits {
                 let waiting = || read(Card::Waiting("Claude needs your input".to_owned()));
                 let mut entries = HashMap::new();
                 let mut new_id = ids();
-                assert_eq!(update(&mut entries, vec![(1, waiting())], &none(), &none(), &mut new_id), []);
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, waiting())],
+                        &none(),
+                        &none(),
+                        &mut new_id
+                    ),
+                    []
+                );
                 // Its dialog appears on the next read: only the dialog posts.
                 let dialog = read(permission(PERMISSION));
-                let changes = update(&mut entries, vec![(1, dialog)], &none(), &none(), &mut new_id);
+                let changes = update(
+                    &mut entries,
+                    vec![(1, dialog)],
+                    &none(),
+                    &none(),
+                    &mut new_id,
+                );
                 assert_eq!(changes, [Change::Post(1)]);
                 // Still no dialog on the second read: the wait itself posts, once.
                 let mut entries = HashMap::new();
-                update(&mut entries, vec![(1, waiting())], &none(), &none(), &mut new_id);
-                let second = update(&mut entries, vec![(1, waiting())], &none(), &none(), &mut new_id);
+                update(
+                    &mut entries,
+                    vec![(1, waiting())],
+                    &none(),
+                    &none(),
+                    &mut new_id,
+                );
+                let second = update(
+                    &mut entries,
+                    vec![(1, waiting())],
+                    &none(),
+                    &none(),
+                    &mut new_id,
+                );
                 assert_eq!(second, [Change::Post(1)]);
-                assert_eq!(update(&mut entries, vec![(1, waiting())], &none(), &none(), &mut new_id), []);
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, waiting())],
+                        &none(),
+                        &none(),
+                        &mut new_id
+                    ),
+                    []
+                );
             }
 
             #[test]
@@ -4022,10 +4200,37 @@ pub(in crate::workspace::view) mod claude_waits {
                 let answered = HashSet::from([1]);
                 let mut entries = HashMap::new();
                 let mut new_id = ids();
-                assert_eq!(update(&mut entries, vec![(1, stale())], &none(), &answered, &mut new_id), []);
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, stale())],
+                        &none(),
+                        &answered,
+                        &mut new_id
+                    ),
+                    []
+                );
                 // Only the read right after the answer knows it; the wait stays quiet after it.
-                assert_eq!(update(&mut entries, vec![(1, stale())], &none(), &none(), &mut new_id), []);
-                assert_eq!(update(&mut entries, vec![(1, stale())], &none(), &none(), &mut new_id), []);
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, stale())],
+                        &none(),
+                        &none(),
+                        &mut new_id
+                    ),
+                    []
+                );
+                assert_eq!(
+                    update(
+                        &mut entries,
+                        vec![(1, stale())],
+                        &none(),
+                        &none(),
+                        &mut new_id
+                    ),
+                    []
+                );
                 assert!(!entries[&1].posted);
             }
 
@@ -4033,8 +4238,13 @@ pub(in crate::workspace::view) mod claude_waits {
             fn a_new_dialog_right_after_an_answer_still_notifies() {
                 let answered = HashSet::from([1]);
                 let mut entries = HashMap::new();
-                let changes =
-                    update(&mut entries, vec![(1, read(permission(OTHER)))], &none(), &answered, ids());
+                let changes = update(
+                    &mut entries,
+                    vec![(1, read(permission(OTHER)))],
+                    &none(),
+                    &answered,
+                    ids(),
+                );
                 assert_eq!(changes, [Change::Post(1)]);
             }
         }
@@ -4176,7 +4386,10 @@ pub(in crate::workspace::view) mod claude_waits {
             fn an_answer_presses_nothing_once_the_dialog_changed() {
                 let other = dialog_on_screen(&PERMISSION.replace("1 hello", "1 bye")).unwrap();
                 let mut answer = Answer::new(at(0), 0);
-                assert_eq!(answer.next(Some(&other), true), Step::Refuse(DIALOG_CHANGED));
+                assert_eq!(
+                    answer.next(Some(&other), true),
+                    Step::Refuse(DIALOG_CHANGED)
+                );
                 let mut answer = Answer::new(at(0), 0);
                 assert_eq!(answer.next(None, true), Step::Refuse(DIALOG_CHANGED));
             }
@@ -4186,20 +4399,32 @@ pub(in crate::workspace::view) mod claude_waits {
                 let other = dialog_on_screen(&PERMISSION.replace("1 hello", "1 bye")).unwrap();
                 let mut answer = Answer::new(at(0), 2);
                 assert_eq!(answer.next(Some(&at(0)), true), Step::Press(Key::Down));
-                assert_eq!(answer.next(Some(&other), true), Step::Refuse(DIALOG_CHANGED));
+                assert_eq!(
+                    answer.next(Some(&other), true),
+                    Step::Refuse(DIALOG_CHANGED)
+                );
             }
 
             #[test]
             fn a_claude_that_stopped_waiting_gets_no_key() {
                 let mut answer = Answer::new(at(0), 0);
-                assert_eq!(answer.next(Some(&at(0)), false), Step::Refuse(DIALOG_CHANGED));
+                assert_eq!(
+                    answer.next(Some(&at(0)), false),
+                    Step::Refuse(DIALOG_CHANGED)
+                );
             }
 
             #[test]
             fn a_selection_that_does_not_move_is_reported() {
                 let mut answer = Answer::new(at(0), 2);
                 let steps: Vec<Step> = (0..6).map(|_| answer.next(Some(&at(0)), true)).collect();
-                assert_eq!(steps.iter().filter(|s| **s == Step::Press(Key::Down)).count(), 4);
+                assert_eq!(
+                    steps
+                        .iter()
+                        .filter(|s| **s == Step::Press(Key::Down))
+                        .count(),
+                    4
+                );
                 assert_eq!(steps.last(), Some(&Step::Refuse(NOT_MOVED)));
                 assert!(!steps.contains(&Step::Press(Key::Enter)));
             }

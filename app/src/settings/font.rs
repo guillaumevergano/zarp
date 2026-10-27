@@ -8,7 +8,7 @@ use warpui::{AppContext, SingletonEntity};
 
 use super::EnforceMinimumContrast as EnforceMinimumContrastEnum;
 
-pub const DEFAULT_MONOSPACE_FONT_NAME: &str = "Hack";
+pub const DEFAULT_MONOSPACE_FONT_NAME: &str = "JetBrains Mono";
 pub const DEFAULT_MONOSPACE_FONT_SIZE: f32 = 13.0;
 pub const DEFAULT_MONOSPACE_FONT_WEIGHT: Weight = Weight::Normal;
 
@@ -101,7 +101,9 @@ define_settings_group!(FontSettings,
         },
         enforce_minimum_contrast: EnforceMinimumContrast {
             type: EnforceMinimumContrastEnum,
-            default: EnforceMinimumContrastEnum::default(),
+            // Varp: every foreground, named or not, is lifted to readable contrast on the night
+            // purple background (Claude Code's greys and dark blues included).
+            default: EnforceMinimumContrastEnum::Always,
             supported_platforms: SupportedPlatforms::ALL,
             sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),
             surface: settings::SettingSurfaces::GUI,

@@ -20,6 +20,28 @@ tests) et dans le README de HARP (section « Details for contributors »).
   Sans release publiée, il ne propose rien.
 - Varp cohabite avec Harp et Warp : rien n'est partagé (bundle id, dossier de réglages, log).
 
+## Design « Céramique violet nuit »
+
+Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. Décisions prises :
+
+- Thème intégré `ThemeKind::CeramiqueNuit` (`app/src/themes/default_themes.rs`), par défaut.
+  Noir et gris ANSI relevés et `appearance.text.enforce_minimum_contrast` à `always` pour que
+  tout reste lisible sur `#2A1850`.
+- Le panneau latéral a sa propre palette, indépendante du thème : table de jetons dans
+  `vertical_tabs::sidebar::colors` (`app/src/workspace/view/vertical_tabs.rs`), jeu clair par
+  défaut via `appearance.vertical_tabs.sidebar_scheme` (`light` / `dark` / `theme`).
+- Fenêtre : teinte lavande translucide + grille 48 px (`sidebar::grid`) ; panneau et terminal
+  sont deux cartes arrondies (rayon 18, marges 12) ; pas d'ombre AppKit en disposition encadrée
+  (`window.m`, `hasShadow`) ; feux tricolores à 26 px.
+- Pied du panneau : bouton « + » rose (⌘T) et jauges d'usage d'un seul fournisseur, toujours
+  visibles (`integrations.limit_rings.provider`, `claude` par défaut). Le survol ouvre la carte
+  avec les chiffres.
+- Polices embarquées (OFL) dans `app/assets/bundled/fonts/` : DM Sans pour le panneau
+  (`sidebar::load_font`), JetBrains Mono comme police terminal par défaut (Hack reste disponible).
+- Libellés en anglais, comme le reste de l'interface.
+- Dans chaque section, les lignes sont triées par état (needs you, working, done, pending,
+  shell, inactive), à ordre stable ; les groupes nommés de Harp sont conservés.
+
 ## Environnement de build
 
 - Toolchain Rust épinglée par `rust-toolchain.toml` (installée via rustup). `./script/bootstrap`
@@ -30,8 +52,13 @@ tests) et dans le README de HARP (section « Details for contributors »).
 - PowerShell (`pwsh`) est facultatif : presubmit saute le lint PowerShell s'il est absent.
 - État connu au fork (HARP 0.1.6, toolchain 1.92.0) : `cargo fmt --check` signale des écarts
   dans 14 fichiers upstream et 3 tests de `warp_core::paths` échouent (ils attendent encore
-  `dev.warp.WarpOss`). Ces écarts viennent de HARP, pas de VARP ; ne pas les « corriger » dans
-  une branche de fonctionnalité.
+  `dev.warp.WarpOss`). Six tests de `workspace::view::tests` échouent aussi sur HARP (ils
+  supposent le panneau vertical désactivé par défaut, ou des menus que HARP a retirés) :
+  `test_active_tab_bar_position_id_tracks_layout`, `test_vertical_tabs_panel_auto_shows_when_setting_enabled`,
+  `test_open_cloud_agent_setup_guide_action_opens_management_view_and_is_idempotent`,
+  `test_selecting_rename_from_{tab_group,pane}_context_menu_preserves_editor_focus`,
+  `test_toggle_tab_configs_menu_opens_vertical_tabs_panel_and_menu`. Ces écarts viennent de
+  HARP, pas de VARP ; ne pas les « corriger » dans une branche de fonctionnalité.
 
 ## Feuille de route
 
@@ -41,9 +68,13 @@ tests) et dans le README de HARP (section « Details for contributors »).
 2. **Modèle et crédits par session.** Afficher le modèle LLM de chaque session d'agent et les
    crédits / limites restants, en s'appuyant sur les anneaux de limites existants de HARP
    (module `limit_rings` dans `app/src/workspace/view/vertical_tabs.rs`, qui lit `~/.varp/claude-statusline.json` et les
-   logs de session Codex).
+   logs de session Codex). Souhait exprimé : pouvoir connecter un compte Claude pour lire les
+   limites directement, et choisir dans les réglages quelle limite s'affiche.
 3. **Coffre à clés d'environnement.** Variables d'environnement secrètes stockées dans le
    Trousseau macOS (Keychain), jamais en clair sur disque ni dans les réglages.
+4. **Livraison locale.** Un script `script/install_local` qui compile Varp en release (signature
+   ad hoc) et le copie dans `/Applications/Varp.app`. Choix de l'utilisateur : pas de DMG ni de
+   notarisation tant qu'il n'y a pas de certificat Developer ID.
 
 ## Règles de travail
 

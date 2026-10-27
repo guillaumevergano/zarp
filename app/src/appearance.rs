@@ -285,14 +285,28 @@ impl SingletonEntity for AppearanceManager {}
 
 fn load_default_monospace_font_family(ctx: &mut AppContext) -> anyhow::Result<FamilyId> {
     warpui::fonts::Cache::handle(ctx).update(ctx, |font_cache, _| {
+        // Varp: JetBrains Mono (OFL) is the default terminal font; Hack stays bundled for anyone
+        // who picks it by name.
         let default_monospace_font_family = font_cache.load_family_from_bytes(
-            "Hack",
+            "JetBrains Mono",
             vec![
-                ASSETS.get("bundled/fonts/hack/Hack-Italic.ttf")?.to_vec(),
-                ASSETS.get("bundled/fonts/hack/Hack-Bold.ttf")?.to_vec(),
-                ASSETS.get("bundled/fonts/hack/Hack-Regular.ttf")?.to_vec(),
                 ASSETS
-                    .get("bundled/fonts/hack/Hack-BoldItalic.ttf")?
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-Italic.ttf")?
+                    .to_vec(),
+                ASSETS
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-Bold.ttf")?
+                    .to_vec(),
+                ASSETS
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-Regular.ttf")?
+                    .to_vec(),
+                ASSETS
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-Medium.ttf")?
+                    .to_vec(),
+                ASSETS
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-SemiBold.ttf")?
+                    .to_vec(),
+                ASSETS
+                    .get("bundled/fonts/jetbrainsmono/JetBrainsMono-BoldItalic.ttf")?
                     .to_vec(),
             ],
         )?;

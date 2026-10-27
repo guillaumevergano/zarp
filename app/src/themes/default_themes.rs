@@ -631,8 +631,10 @@ pub(super) fn received_referral_reward() -> WarpTheme {
 }
 
 // Varp's own theme, from the "Céramique violet nuit" design (docs/design/DESIGN.md).
+// Black and bright black are lifted off the #2A1850 background so dim and grey text stays
+// readable.
 const CERAMIQUE_NUIT_NORMAL_COLORS: AnsiColors = AnsiColors::new(
-    AnsiColor::from_u32(0x1C1036FF),
+    AnsiColor::from_u32(0x4A3A7AFF),
     AnsiColor::from_u32(0xFF6B7AFF),
     AnsiColor::from_u32(0x6EE7A8FF),
     AnsiColor::from_u32(0xFFD36EFF),
@@ -642,7 +644,7 @@ const CERAMIQUE_NUIT_NORMAL_COLORS: AnsiColors = AnsiColors::new(
     AnsiColor::from_u32(0xC9BCE8FF),
 );
 const CERAMIQUE_NUIT_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
-    AnsiColor::from_u32(0x6E5A9EFF),
+    AnsiColor::from_u32(0x9D8FC7FF),
     AnsiColor::from_u32(0xFF8E9AFF),
     AnsiColor::from_u32(0x93F0BFFF),
     AnsiColor::from_u32(0xFFE29AFF),
