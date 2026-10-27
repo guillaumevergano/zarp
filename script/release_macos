@@ -40,14 +40,14 @@ while (($#)); do
 done
 
 DIST="$ROOT/dist"
-APP="$DIST/Harp.app"
+APP="$DIST/Varp.app"
 ENTITLEMENTS="$ROOT/script/macos/Harp-Entitlements.plist"
 REMOTE_DIR="${HARP_REMOTE_DIR:-Developer/_tmp/harp-release}"
 REMOTE_PATH="${HARP_REMOTE_PATH:-/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:\$HOME/.cargo/bin}"
 BUNDLE_ARGS=(--channel oss --nosign)
 [[ $UNIVERSAL == true ]] || BUNDLE_ARGS+=(--arch aarch64)
 # script/macos/bundle copies the finished bundle here for every architecture choice.
-BUNDLE_OUT="target/release-lto/bundle/osx/Harp.app"
+BUNDLE_OUT="target/release-lto/bundle/osx/Varp.app"
 
 run() {
   echo "+ $*"
@@ -128,13 +128,13 @@ VERSION="unknown"
 if [[ -f "$APP/Contents/Info.plist" ]]; then
   VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 fi
-DMG="$DIST/Harp-$VERSION.dmg"
+DMG="$DIST/Varp-$VERSION.dmg"
 STAGE="$DIST/dmg-stage"
 run rm -rf "$STAGE" "$DMG"
 run mkdir -p "$STAGE"
 run cp -R "$APP" "$STAGE/"
 run ln -s /Applications "$STAGE/Applications"
-run hdiutil create -volname Harp -srcfolder "$STAGE" -fs APFS -format UDZO "$DMG"
+run hdiutil create -volname Varp -srcfolder "$STAGE" -fs APFS -format UDZO "$DMG"
 run rm -rf "$STAGE"
 run codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 

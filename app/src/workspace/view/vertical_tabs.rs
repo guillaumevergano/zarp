@@ -11152,7 +11152,7 @@ pub(in crate::workspace::view) mod working_rings {
 /// - Codex logs a `rate_limits` object with each model response into its session files
 ///   (`<CODEX_HOME>/sessions/YYYY/MM/DD/rollout-*.jsonl`).
 /// - Claude Code hands its plan limits only to its status line (no hook gets them). Harp's status
-///   line command stores that input in `~/.harp/claude-statusline.json`
+///   line command stores that input in `~/.varp/claude-statusline.json`
 ///   ([`CLAUDE_STATUS_LINE_COMMAND`]).
 ///
 /// How this can go wrong, and the test that pins each case:
@@ -11172,13 +11172,13 @@ pub(in crate::workspace::view) mod limit_sources {
 
     /// Where Harp's status line command leaves Claude Code's status line input.
     pub(in crate::workspace::view) fn claude_status_file(home: &Path) -> PathBuf {
-        home.join(".harp").join("claude-statusline.json")
+        home.join(".varp").join("claude-statusline.json")
     }
 
     /// The status line command Harp sets for Claude Code: it stores the input and prints nothing,
     /// so the status line stays empty. It writes through a per-process temp file, so a reader
     /// never sees half a file while several Claude Code sessions update at once.
-    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_COMMAND: &str = r#"mkdir -p "$HOME/.harp" && cat > "$HOME/.harp/claude-statusline.json.$$" && mv -f "$HOME/.harp/claude-statusline.json.$$" "$HOME/.harp/claude-statusline.json""#;
+    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_COMMAND: &str = r#"mkdir -p "$HOME/.varp" && cat > "$HOME/.varp/claude-statusline.json.$$" && mv -f "$HOME/.varp/claude-statusline.json.$$" "$HOME/.varp/claude-statusline.json""#;
 
     /// What was read last, so unchanged files are not parsed again on every refresh.
     #[derive(Default)]
@@ -11214,7 +11214,7 @@ pub(in crate::workspace::view) mod limit_sources {
     /// Marks that Harp set Claude Code's status line once, so a status line the user took out
     /// again stays out.
     fn status_line_marker(home: &Path) -> PathBuf {
-        home.join(".harp").join("claude-statusline.installed")
+        home.join(".varp").join("claude-statusline.installed")
     }
 
     /// Sets Harp's status line in Claude Code's user settings, once, when Claude Code is set up
@@ -11238,7 +11238,7 @@ pub(in crate::workspace::view) mod limit_sources {
         };
         let temp = claude.join("settings.json.harp-tmp");
         if std::fs::write(&temp, updated).is_ok() && std::fs::rename(&temp, &settings).is_ok() {
-            let _ = std::fs::create_dir_all(home.join(".harp"));
+            let _ = std::fs::create_dir_all(home.join(".varp"));
             let _ = std::fs::write(&marker, "");
             log::info!("Set Claude Code's status line so the limit rings can read Claude's limits");
         }

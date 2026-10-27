@@ -611,7 +611,7 @@ define_settings_group!(TabSettings, settings: [
         private: false,
         storage_key: "IntegrationsLimitRingsFile",
         toml_path: "integrations.limit_rings.file",
-        description: "Path of an optional JSON file with more providers for the limit rings (a leading ~ is the home folder). Its entries replace Harp's own readings of the same name.",
+        description: "Path of an optional JSON file with more providers for the limit rings (a leading ~ is the home folder). Its entries replace Varp's own readings of the same name.",
     },
     tmux_sync_enabled: TmuxSyncEnabled {
         type: bool,

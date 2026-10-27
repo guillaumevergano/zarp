@@ -886,7 +886,7 @@ impl VersionInfoWidget {
                             color: ansi_red,
                         }),
                         Some(CallToActionContent {
-                            text: "Relaunch Harp",
+                            text: "Relaunch Varp",
                             action: MainPageAction::Relaunch,
                         }),
                     ),
@@ -903,7 +903,7 @@ impl VersionInfoWidget {
                             color: faded_text_color,
                         }),
                         Some(CallToActionContent {
-                            text: "Relaunch Harp",
+                            text: "Relaunch Varp",
                             action: MainPageAction::Relaunch,
                         }),
                     ),
@@ -913,7 +913,7 @@ impl VersionInfoWidget {
                             color: ansi_red,
                         }),
                         Some(CallToActionContent {
-                            text: "Update Harp manually",
+                            text: "Update Varp manually",
                             // note: the handler for this action is a no-op
                             action: MainPageAction::DownloadUpdate,
                         }),
@@ -924,7 +924,7 @@ impl VersionInfoWidget {
                             color: ansi_red,
                         }),
                         Some(CallToActionContent {
-                            text: "Update Harp manually",
+                            text: "Update Varp manually",
                             // note: the handler for this action is a no-op
                             action: MainPageAction::DownloadUpdate,
                         }),
