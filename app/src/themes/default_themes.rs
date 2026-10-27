@@ -629,3 +629,43 @@ pub(super) fn received_referral_reward() -> WarpTheme {
         Some("Received Referral Reward".to_string()),
     )
 }
+
+// Varp's own theme, from the "Céramique violet nuit" design (docs/design/DESIGN.md).
+const CERAMIQUE_NUIT_NORMAL_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x1C1036FF),
+    AnsiColor::from_u32(0xFF6B7AFF),
+    AnsiColor::from_u32(0x6EE7A8FF),
+    AnsiColor::from_u32(0xFFD36EFF),
+    AnsiColor::from_u32(0x8FB4FFFF),
+    AnsiColor::from_u32(0xFF5FAEFF),
+    AnsiColor::from_u32(0x6FE3F0FF),
+    AnsiColor::from_u32(0xC9BCE8FF),
+);
+const CERAMIQUE_NUIT_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x6E5A9EFF),
+    AnsiColor::from_u32(0xFF8E9AFF),
+    AnsiColor::from_u32(0x93F0BFFF),
+    AnsiColor::from_u32(0xFFE29AFF),
+    AnsiColor::from_u32(0xB3CCFFFF),
+    AnsiColor::from_u32(0xFF8CC4FF),
+    AnsiColor::from_u32(0x9BEEF6FF),
+    AnsiColor::from_u32(0xFFFFFFFF),
+);
+
+pub(super) fn ceramique_nuit_colors() -> TerminalColors {
+    TerminalColors::new(CERAMIQUE_NUIT_NORMAL_COLORS, CERAMIQUE_NUIT_BRIGHT_COLORS)
+}
+
+/// Varp's default theme: night purple background, white text, pink accent and cursor.
+pub(super) fn ceramique_nuit() -> WarpTheme {
+    WarpTheme::new(
+        Fill::Solid(ColorU::from_u32(0x2A1850FF)),
+        ColorU::from_u32(0xFFFFFFFF),
+        Fill::Solid(ColorU::from_u32(0xFF0082FF)),
+        Some(Fill::Solid(ColorU::from_u32(0xFF0082FF))),
+        Some(Details::Darker),
+        ceramique_nuit_colors(),
+        None,
+        Some("Céramique violet nuit".to_string()),
+    )
+}

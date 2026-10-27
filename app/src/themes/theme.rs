@@ -45,6 +45,8 @@ pub enum ThemeKind {
     SentReferralReward,
     #[schemars(skip)]
     ReceivedReferralReward,
+    #[schemars(description = "Céramique violet nuit")]
+    CeramiqueNuit,
     #[schemars(description = "Adeberry")]
     Adeberry,
     #[schemars(description = "Phenomenon")]
@@ -130,6 +132,7 @@ impl std::fmt::Display for ThemeKind {
             ThemeKind::FancyDracula => "Fancy Dracula",
             ThemeKind::Phenomenon => "Phenomenon",
             ThemeKind::SolarFlare => "Solar Flare",
+            ThemeKind::CeramiqueNuit => "Céramique violet nuit",
             ThemeKind::Adeberry => "Adeberry",
             ThemeKind::SentReferralReward => "Warp Referral",
             ThemeKind::ReceivedReferralReward => "Referred to Warp",
@@ -491,6 +494,7 @@ impl WarpThemeConfig {
             (ThemeKind::FancyDracula, fancy_dracula()),
             (ThemeKind::Phenomenon, phenomenon()),
             (ThemeKind::SolarFlare, solar_flare()),
+            (ThemeKind::CeramiqueNuit, ceramique_nuit()),
             (ThemeKind::Adeberry, adeberry()),
         ]);
         WarpThemeConfig { theme_map }
