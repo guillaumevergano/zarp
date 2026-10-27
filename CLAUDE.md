@@ -72,9 +72,10 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    limites directement, et choisir dans les réglages quelle limite s'affiche.
 3. **Coffre à clés d'environnement.** Variables d'environnement secrètes stockées dans le
    Trousseau macOS (Keychain), jamais en clair sur disque ni dans les réglages.
-4. **Livraison locale.** Un script `script/install_local` qui compile Varp en release (signature
-   ad hoc) et le copie dans `/Applications/Varp.app`. Choix de l'utilisateur : pas de DMG ni de
-   notarisation tant qu'il n'y a pas de certificat Developer ID.
+4. **Livraison locale** (fait) : `./script/install_local` compile Varp en release (signature
+   ad hoc) et le copie dans `/Applications/Varp.app` (`--skip-build`, `--no-open`,
+   `VARP_INSTALL_DIR`). Choix de l'utilisateur : pas de DMG ni de notarisation tant qu'il n'y a
+   pas de certificat Developer ID ; `script/release_macos` reste là pour ce jour-là.
 
 ## Règles de travail
 
