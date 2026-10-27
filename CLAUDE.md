@@ -57,14 +57,34 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
   `test_active_tab_bar_position_id_tracks_layout`, `test_vertical_tabs_panel_auto_shows_when_setting_enabled`,
   `test_open_cloud_agent_setup_guide_action_opens_management_view_and_is_idempotent`,
   `test_selecting_rename_from_{tab_group,pane}_context_menu_preserves_editor_focus`,
-  `test_toggle_tab_configs_menu_opens_vertical_tabs_panel_and_menu`. Ces écarts viennent de
-  HARP, pas de VARP ; ne pas les « corriger » dans une branche de fonctionnalité.
+  `test_toggle_tab_configs_menu_opens_vertical_tabs_panel_and_menu`, ainsi que
+  `one_time_modal_model::tests::feature_intro_triggers_for_unseen_feature`. Ces écarts viennent de
+  HARP, pas de VARP ; ne pas les « corriger » dans une branche de fonctionnalité. De même,
+  `script/check_no_inline_test_modules` (première étape de presubmit) échoue sur 12 modules de
+  tests inline hérités de HARP (`vertical_tabs.rs`, `tab_grouping.rs`, `haptics.rs`), et
+  `cargo clippy -p warp --all-targets --tests -- -D warnings` signale six éléments jamais utilisés
+  dans `vertical_tabs.rs` et deux lints (`question_mark`, `nonminimal_bool`) dans
+  `terminal/cli_agent_sessions/mod.rs`, tous présents à l'identique dans `upstream/main`. Lancer
+  les étapes (clippy, nextest) à la main et ne compter que les écarts nouveaux.
 
 ## Feuille de route
 
-1. **Projets favoris dans le panneau latéral.** Une liste de dossiers favoris avec, pour chacun :
-   ouvrir un onglet dans le dossier ; créer un git worktree et y lancer Claude ; lancer le serveur
-   de développement local du projet.
+1. **Projets favoris dans le panneau latéral** (fait) : section « Projects » en tête du panneau,
+   réglage `appearance.vertical_tabs.favourite_projects` : par projet nom, dossier, `emoji`,
+   `dev_command`, `apps` (sous-dossiers avec les mêmes champs, un seul niveau) et `collapsed`.
+   Le « + » de l'en-tête ouvre le sélecteur de dossier et, le dossier ajouté, la fenêtre
+   « Edit project » (nom, emoji, commande de dev ; Tab passe d'un champ à l'autre,
+   `project_edit_modal.rs`). Clic sur un projet = onglet dans le dossier (même chemin que
+   « Open Recent ») ; clic sur une app = onglet + `claude`. Chevron pour replier les apps ;
+   emoji devant le nom à la place de l'icône dossier ; chips au survol (worktree, serveur de dev)
+   et menu clic droit : « Open in a new tab », « Open with Claude », « New worktree with Claude »
+   (fenêtre « New worktree » de Warp, worktree sous `~/.varp/worktrees/<repo>/<branche>`, puis
+   `claude` enfilé après `cd`, drapeau `pending_worktree_claude`), « Start dev server » (onglet
+   `PaneTemplate` avec la commande), « Add app… » (projets seulement), « Edit project/app… »,
+   « Remove ». « Add to projects » dans le menu clic droit d'un onglet du panneau
+   (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans `action.rs`,
+   `render_framed_projects_section` et `sidebar::project_row` dans `vertical_tabs.rs`, handlers
+   `favourite_project*` dans `view.rs`.
 2. **Modèle et crédits par session.** Afficher le modèle LLM de chaque session d'agent et les
    crédits / limites restants, en s'appuyant sur les anneaux de limites existants de HARP
    (module `limit_rings` dans `app/src/workspace/view/vertical_tabs.rs`, qui lit `~/.varp/claude-statusline.json` et les

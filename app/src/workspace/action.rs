@@ -125,6 +125,30 @@ pub enum AutoCloudHandoffTrigger {
     Uri,
 }
 
+/// Varp: a row of the sidebar's "Projects" section: a project, or one of its apps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ProjectRef {
+    pub project: usize,
+    pub app: Option<usize>,
+}
+
+impl ProjectRef {
+    pub fn project(project: usize) -> Self {
+        Self { project, app: None }
+    }
+
+    pub fn app(project: usize, app: usize) -> Self {
+        Self {
+            project,
+            app: Some(app),
+        }
+    }
+
+    pub fn is_app(&self) -> bool {
+        self.app.is_some()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum WorkspaceAction {
     ActivateTab(usize),
@@ -238,11 +262,20 @@ pub enum WorkspaceAction {
     /// Unpins the tab at the given index.
     UnpinTab(usize),
     /// Sets or clears the user's unread mark on the tab at the given index.
-    SetTabMarkedUnread { pane_group_id: EntityId, unread: bool },
+    SetTabMarkedUnread {
+        pane_group_id: EntityId,
+        unread: bool,
+    },
     /// Puts the tab to sleep in the vertical tabs sidebar, or wakes it.
-    SetTabInactive { pane_group_id: EntityId, inactive: bool },
+    SetTabInactive {
+        pane_group_id: EntityId,
+        inactive: bool,
+    },
     /// Pins the tab's tmux session to the framed sidebar's "Pinned" section, or unpins it.
-    SetTabPinnedInSidebar { pane_group_id: EntityId, pinned: bool },
+    SetTabPinnedInSidebar {
+        pane_group_id: EntityId,
+        pinned: bool,
+    },
     /// Folds or unfolds the framed sidebar's "Other" section (tabs in no group).
     ToggleOtherSectionCollapsed,
     /// Pins the active tab.
@@ -850,6 +883,50 @@ pub enum WorkspaceAction {
     ShowHoaOnboardingFlow,
     /// Open the "New worktree" modal for creating a reusable worktree tab config.
     OpenNewWorktreeModal,
+    /// Varp: favourite projects in the sidebar (`appearance.vertical_tabs.favourite_projects`).
+    /// Open a tab in the project's (or app's) folder.
+    OpenFavouriteProject {
+        target: ProjectRef,
+    },
+    /// Open a tab in the folder and start `claude` in it.
+    OpenFavouriteProjectWithClaude {
+        target: ProjectRef,
+    },
+    /// Open the "New worktree" modal on the project; the worktree's tab then starts `claude`.
+    OpenFavouriteProjectWorktree {
+        target: ProjectRef,
+    },
+    /// Run the project's dev server command in a new tab (or ask for the command).
+    RunFavouriteProjectDevCommand {
+        target: ProjectRef,
+    },
+    /// The project's right-click menu at `position`.
+    OpenFavouriteProjectMenu {
+        target: ProjectRef,
+        position: Vector2F,
+    },
+    /// The "Edit project" modal: name, emoji, dev server command.
+    EditFavouriteProject {
+        target: ProjectRef,
+    },
+    RemoveFavouriteProject {
+        target: ProjectRef,
+    },
+    /// Pick a folder to add to the projects.
+    AddFavouriteProject,
+    /// Pick a folder to add as an app of the project.
+    AddFavouriteProjectApp {
+        index: usize,
+    },
+    /// Fold or unfold the project's apps.
+    ToggleFavouriteProjectCollapsed {
+        index: usize,
+    },
+    /// Add the folder the tab's shell is in to the projects ("Add to projects" in the tab menu).
+    AddTabFolderToProjects {
+        pane_group_id: EntityId,
+    },
+    ToggleProjectsSectionCollapsed,
     /// Open the native folder picker for the repo field in the new-worktree modal.
     OpenNewWorktreeRepoPicker,
     /// Create a new worktree in the given repo using the default worktree tab config.
@@ -1005,6 +1082,12 @@ impl WorkspaceAction {
             | ToggleTabColor { .. }
             | ToggleTabGroupColor { .. }
             | AddDefaultTab
+            | OpenFavouriteProject { .. }
+            | OpenFavouriteProjectWithClaude { .. }
+            | RunFavouriteProjectDevCommand { .. }
+            | RemoveFavouriteProject { .. }
+            | AddTabFolderToProjects { .. }
+            | ToggleFavouriteProjectCollapsed { .. }
             | AddTerminalTab { .. }
             | AddTabWithShell { .. }
             | AddGetStartedTab
@@ -1126,6 +1209,12 @@ impl WorkspaceAction {
             | CopyAccessTokenToClipboard
             | OpenTabConfigRepoPicker { .. }
             | OpenNewWorktreeModal
+            | OpenFavouriteProjectWorktree { .. }
+            | OpenFavouriteProjectMenu { .. }
+            | EditFavouriteProject { .. }
+            | AddFavouriteProject
+            | AddFavouriteProjectApp { .. }
+            | ToggleProjectsSectionCollapsed
             | OpenNewWorktreeRepoPicker
             | OpenWorktreeInRepo { .. }
             | OpenWorktreeAddRepoPicker

@@ -495,6 +495,7 @@ use crate::workflows::{
     WorkflowViewMode,
 };
 use crate::workspace::action::CommandSearchOptions;
+use crate::workspace::action::ProjectRef;
 use crate::workspace::bonus_grant_notification_model::BonusGrantNotificationEvent;
 #[cfg(target_os = "macos")]
 use crate::workspace::cli_install;
@@ -1135,6 +1136,12 @@ pub struct Workspace {
         Option<PendingSessionConfigTabConfigChipTutorial>,
     onboarding_tutorial_deferred_by_modal: Option<DeferredOnboardingTutorial>,
     new_worktree_modal: ModalViewState<Modal<NewWorktreeModal>>,
+    /// Varp: the editor of a favourite project's dev server command, and the project it edits.
+    project_edit_modal:
+        ModalViewState<Modal<crate::workspace::project_edit_modal::ProjectEditModal>>,
+    project_edit_modal_target: Option<ProjectRef>,
+    /// Varp: the next worktree opened from the "New worktree" modal also starts `claude`.
+    pending_worktree_claude: bool,
     close_session_confirmation_dialog: ViewHandle<CloseSessionConfirmationDialog>,
     rewind_confirmation_dialog: ViewHandle<RewindConfirmationDialog>,
     delete_conversation_confirmation_dialog: ViewHandle<DeleteConversationConfirmationDialog>,
@@ -2353,6 +2360,52 @@ impl Workspace {
         ModalViewState::new(modal)
     }
 
+    /// Varp: the modal that edits a favourite project's dev server command.
+    fn build_project_edit_modal(
+        ctx: &mut ViewContext<Self>,
+    ) -> ModalViewState<Modal<crate::workspace::project_edit_modal::ProjectEditModal>> {
+        use crate::workspace::project_edit_modal::ProjectEditModal;
+        let body = ctx.add_typed_action_view(ProjectEditModal::new);
+        ctx.subscribe_to_view(&body, |me, _, event, ctx| {
+            me.handle_project_edit_modal_body_event(event, ctx);
+        });
+        let modal = ctx.add_typed_action_view(|ctx| {
+            Modal::new(Some("Edit project".to_string()), body, ctx)
+                .with_modal_style(UiComponentStyles {
+                    width: Some(520.),
+                    height: Some(370.),
+                    ..Default::default()
+                })
+                .with_header_style(UiComponentStyles {
+                    padding: Some(Coords {
+                        top: 24.,
+                        bottom: 0.,
+                        left: 24.,
+                        right: 24.,
+                    }),
+                    font_size: Some(16.),
+                    font_weight: Some(warpui::fonts::Weight::Bold),
+                    ..Default::default()
+                })
+                .with_body_style(UiComponentStyles {
+                    padding: Some(Coords {
+                        top: 0.,
+                        bottom: 24.,
+                        left: 24.,
+                        right: 24.,
+                    }),
+                    ..Default::default()
+                })
+                .with_background_opacity(100)
+                .with_dismiss_on_click()
+        });
+        ctx.subscribe_to_view(&modal, |me, _, event, ctx| {
+            let ModalEvent::Close = event;
+            me.close_project_edit_modal(ctx);
+        });
+        ModalViewState::new(modal)
+    }
+
     fn build_remove_tab_config_confirmation_dialog(
         ctx: &mut ViewContext<Self>,
     ) -> ViewHandle<RemoveTabConfigConfirmationDialog> {
@@ -3229,6 +3282,7 @@ impl Workspace {
 
         let tab_config_params_modal = Self::build_tab_config_params_modal(ctx);
         let new_worktree_modal = Self::build_new_worktree_modal(ctx);
+        let project_edit_modal = Self::build_project_edit_modal(ctx);
 
         let session_config_modal = Self::build_session_config_modal(ctx);
 
@@ -3637,6 +3691,9 @@ impl Workspace {
             pending_session_config_tab_config_chip_tutorial: None,
             onboarding_tutorial_deferred_by_modal: None,
             new_worktree_modal,
+            project_edit_modal,
+            project_edit_modal_target: None,
+            pending_worktree_claude: false,
             close_session_confirmation_dialog,
             rewind_confirmation_dialog,
             delete_conversation_confirmation_dialog,
@@ -4027,7 +4084,8 @@ impl Workspace {
                 ctx.notify();
             }
             // Varp: the palette is re-read on the next render; the glass follows it there.
-            TabSettingsChangedEvent::SidebarScheme { .. } => ctx.notify(),
+            TabSettingsChangedEvent::SidebarScheme { .. }
+            | TabSettingsChangedEvent::FavouriteProjects { .. } => ctx.notify(),
             // The next tmux poll (every 10 s) reads the new values.
             TabSettingsChangedEvent::TmuxSyncEnabled { .. }
             | TabSettingsChangedEvent::TmuxSessionScript { .. } => {}
@@ -8370,6 +8428,7 @@ impl Workspace {
             )
         };
         self.add_sidebar_pin_menu_item(tab_index, &mut menu_items, ctx);
+        self.add_sidebar_project_menu_item(tab_index, &mut menu_items, ctx);
         ctx.update_view(&self.tab_right_click_menu, |context_menu, view_ctx| {
             context_menu.set_items(menu_items, view_ctx);
         });
@@ -8468,6 +8527,7 @@ impl Workspace {
             ctx,
         );
         self.add_sidebar_pin_menu_item(tab_index, &mut menu_items, ctx);
+        self.add_sidebar_project_menu_item(tab_index, &mut menu_items, ctx);
 
         let sidebar_style = self
             .uses_framed_sidebar_layout(ctx)
@@ -11490,6 +11550,7 @@ impl Workspace {
     }
 
     fn close_new_worktree_modal(&mut self, ctx: &mut ViewContext<Self>) {
+        self.pending_worktree_claude = false;
         self.current_workspace_state.is_new_worktree_modal_open = false;
         self.new_worktree_modal.close();
         self.new_worktree_modal.view.update(ctx, |modal, ctx| {
@@ -11497,6 +11558,385 @@ impl Workspace {
                 body.on_close(ctx);
             });
         });
+        ctx.notify();
+    }
+
+    // ---- Varp: favourite projects ------------------------------------------------------------
+
+    fn favourite_projects(
+        ctx: &AppContext,
+    ) -> Vec<crate::workspace::tab_settings::FavouriteProject> {
+        TabSettings::as_ref(ctx)
+            .favourite_projects
+            .value()
+            .0
+            .clone()
+    }
+
+    fn set_favourite_projects(
+        projects: Vec<crate::workspace::tab_settings::FavouriteProject>,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use crate::workspace::tab_settings::FavouriteProjects;
+        TabSettings::handle(ctx).update(ctx, |settings, ctx| {
+            report_if_error!(
+                settings
+                    .favourite_projects
+                    .set_value(FavouriteProjects(projects), ctx)
+            );
+        });
+    }
+
+    /// The project's own row, or one of its apps.
+    fn favourite_project_entry(
+        target: ProjectRef,
+        ctx: &AppContext,
+    ) -> Option<crate::workspace::tab_settings::ProjectEntry> {
+        let projects = Self::favourite_projects(ctx);
+        let project = projects.get(target.project)?;
+        match target.app {
+            None => Some(project.entry()),
+            Some(app) => project.apps.get(app).cloned(),
+        }
+    }
+
+    fn update_favourite_project_entry(
+        target: ProjectRef,
+        edit: impl FnOnce(&mut crate::workspace::tab_settings::ProjectEntry),
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let mut projects = Self::favourite_projects(ctx);
+        let Some(project) = projects.get_mut(target.project) else {
+            return;
+        };
+        match target.app {
+            None => {
+                let mut entry = project.entry();
+                edit(&mut entry);
+                project.set_entry(entry);
+            }
+            Some(app) => {
+                let Some(entry) = project.apps.get_mut(app) else {
+                    return;
+                };
+                edit(entry);
+            }
+        }
+        Self::set_favourite_projects(projects, ctx);
+        ctx.notify();
+    }
+
+    /// Adds `path` to the projects (once), named after its folder, unfolds the section and opens
+    /// the edit modal on the new row.
+    fn add_favourite_project(&mut self, path: String, ctx: &mut ViewContext<Self>) {
+        use crate::workspace::tab_settings::{FavouriteProject, canonical_directory_key};
+        let path = canonical_directory_key(Path::new(&path));
+        self.vertical_tabs_panel.projects_section_collapsed = false;
+        let mut projects = Self::favourite_projects(ctx);
+        if projects.iter().any(|project| project.path == path) {
+            ctx.notify();
+            return;
+        }
+        projects.push(FavouriteProject::for_folder(path));
+        let index = projects.len() - 1;
+        Self::set_favourite_projects(projects, ctx);
+        self.open_project_edit_modal(ProjectRef::project(index), ctx);
+    }
+
+    /// Adds `path` as an app of the project (once), unfolds the project and opens the edit modal
+    /// on the new row.
+    fn add_favourite_project_app(
+        &mut self,
+        index: usize,
+        path: String,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use crate::workspace::tab_settings::{ProjectEntry, canonical_directory_key};
+        let path = canonical_directory_key(Path::new(&path));
+        let mut projects = Self::favourite_projects(ctx);
+        let Some(project) = projects.get_mut(index) else {
+            return;
+        };
+        project.collapsed = false;
+        if project.apps.iter().any(|app| app.path == path) {
+            Self::set_favourite_projects(projects, ctx);
+            ctx.notify();
+            return;
+        }
+        project.apps.push(ProjectEntry::for_folder(path));
+        let app = project.apps.len() - 1;
+        Self::set_favourite_projects(projects, ctx);
+        self.open_project_edit_modal(ProjectRef::app(index, app), ctx);
+    }
+
+    /// The native folder picker; the folder becomes a project, or an app of `project`.
+    fn open_favourite_project_picker(
+        &mut self,
+        project: Option<usize>,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        ctx.open_file_picker(
+            move |result, ctx| {
+                let Ok(paths) = result else { return };
+                let Some(path) = paths.into_iter().next() else {
+                    return;
+                };
+                if let Some(handle) = ctx.handle().upgrade(ctx) {
+                    handle.update(ctx, |workspace, ctx| match project {
+                        None => workspace.add_favourite_project(path, ctx),
+                        Some(index) => workspace.add_favourite_project_app(index, path, ctx),
+                    });
+                }
+            },
+            FilePickerConfiguration::new().folders_only(),
+        );
+    }
+
+    fn open_favourite_project(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
+        if let Some(entry) = Self::favourite_project_entry(target, ctx) {
+            self.handle_open_repository(&entry.path, ctx);
+        }
+    }
+
+    /// A new tab in `path` that runs `command`, titled `title`.
+    fn open_favourite_project_command_tab(
+        &mut self,
+        path: &str,
+        command: String,
+        title: String,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use crate::launch_configs::launch_config::{CommandTemplate, PaneMode, PaneTemplateType};
+        let panes_layout = PanesLayout::Template(PaneTemplateType::PaneTemplate {
+            cwd: PathBuf::from(path),
+            commands: vec![CommandTemplate { exec: command }],
+            is_focused: None,
+            pane_mode: PaneMode::Terminal,
+            shell: None,
+        });
+        self.add_tab_with_pane_layout(panes_layout, Arc::new(HashMap::new()), Some(title), ctx);
+    }
+
+    /// A tab in the folder with `claude` started in it (what a click on an app does).
+    fn open_favourite_project_with_claude(
+        &mut self,
+        target: ProjectRef,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let Some(entry) = Self::favourite_project_entry(target, ctx) else {
+            return;
+        };
+        self.open_favourite_project_command_tab(&entry.path, "claude".to_string(), entry.name, ctx);
+    }
+
+    /// The "New worktree" modal on the project's repo; its tab will also start `claude`.
+    fn open_favourite_project_worktree(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
+        let Some(entry) = Self::favourite_project_entry(target, ctx) else {
+            return;
+        };
+        self.pending_worktree_claude = true;
+        self.new_worktree_modal.view.update(ctx, |modal, ctx| {
+            modal.body().update(ctx, |body, ctx| {
+                body.on_open(Some(PathBuf::from(entry.path)), ctx);
+            });
+        });
+        self.new_worktree_modal.open();
+        self.current_workspace_state.is_new_worktree_modal_open = true;
+        ctx.notify();
+    }
+
+    /// The dev server command in a new tab in the folder; with no command yet, the edit modal.
+    fn run_favourite_project_dev_command(
+        &mut self,
+        target: ProjectRef,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let Some(entry) = Self::favourite_project_entry(target, ctx) else {
+            return;
+        };
+        let Some(command) = entry.dev_command() else {
+            self.open_project_edit_modal(target, ctx);
+            return;
+        };
+        self.open_favourite_project_command_tab(
+            &entry.path,
+            command.to_string(),
+            format!("{} · dev", entry.name),
+            ctx,
+        );
+    }
+
+    fn open_project_edit_modal(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
+        let Some(entry) = Self::favourite_project_entry(target, ctx) else {
+            return;
+        };
+        self.project_edit_modal_target = Some(target);
+        let title = if target.is_app() {
+            "Edit app"
+        } else {
+            "Edit project"
+        };
+        self.project_edit_modal.view.update(ctx, |modal, ctx| {
+            modal.set_title(Some(title.to_string()));
+            modal.body().update(ctx, |body, ctx| {
+                body.on_open(&entry, ctx);
+            });
+        });
+        self.project_edit_modal.open();
+        ctx.notify();
+    }
+
+    fn close_project_edit_modal(&mut self, ctx: &mut ViewContext<Self>) {
+        self.project_edit_modal_target = None;
+        self.project_edit_modal.close();
+        self.project_edit_modal.view.update(ctx, |modal, ctx| {
+            modal.body().update(ctx, |body, ctx| {
+                body.on_close(ctx);
+            });
+        });
+        ctx.notify();
+    }
+
+    fn handle_project_edit_modal_body_event(
+        &mut self,
+        event: &crate::workspace::project_edit_modal::ProjectEditModalEvent,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use crate::workspace::project_edit_modal::ProjectEditModalEvent;
+        match event {
+            ProjectEditModalEvent::Close => self.close_project_edit_modal(ctx),
+            ProjectEditModalEvent::Submit {
+                name,
+                emoji,
+                command,
+            } => {
+                if let Some(target) = self.project_edit_modal_target {
+                    let name = name.trim().to_string();
+                    let emoji = emoji.trim().to_string();
+                    let command = command.trim().to_string();
+                    Self::update_favourite_project_entry(
+                        target,
+                        move |entry| {
+                            entry.name = if name.is_empty() {
+                                crate::workspace::tab_settings::ProjectEntry::for_folder(
+                                    entry.path.clone(),
+                                )
+                                .name
+                            } else {
+                                name
+                            };
+                            entry.emoji = (!emoji.is_empty()).then_some(emoji);
+                            entry.dev_command = (!command.is_empty()).then_some(command);
+                        },
+                        ctx,
+                    );
+                }
+                self.close_project_edit_modal(ctx);
+            }
+        }
+    }
+
+    fn remove_favourite_project(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
+        let mut projects = Self::favourite_projects(ctx);
+        match target.app {
+            None => {
+                if target.project >= projects.len() {
+                    return;
+                }
+                projects.remove(target.project);
+            }
+            Some(app) => {
+                let Some(project) = projects.get_mut(target.project) else {
+                    return;
+                };
+                if app >= project.apps.len() {
+                    return;
+                }
+                project.apps.remove(app);
+            }
+        }
+        Self::set_favourite_projects(projects, ctx);
+        ctx.notify();
+    }
+
+    fn toggle_favourite_project_collapsed(&mut self, index: usize, ctx: &mut ViewContext<Self>) {
+        let mut projects = Self::favourite_projects(ctx);
+        let Some(project) = projects.get_mut(index) else {
+            return;
+        };
+        project.collapsed = !project.collapsed;
+        Self::set_favourite_projects(projects, ctx);
+        ctx.notify();
+    }
+
+    /// The row's menu, in the new-session dropdown at the pointer.
+    fn open_favourite_project_menu(
+        &mut self,
+        target: ProjectRef,
+        position: Vector2F,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let Some(entry) = Self::favourite_project_entry(target, ctx) else {
+            return;
+        };
+        let mut items = vec![
+            MenuItemFields::new("Open in a new tab")
+                .with_on_select_action(WorkspaceAction::OpenFavouriteProject { target })
+                .with_icon(icons::Icon::Folder)
+                .into_item(),
+            MenuItemFields::new("Open with Claude")
+                .with_on_select_action(WorkspaceAction::OpenFavouriteProjectWithClaude { target })
+                .with_icon(icons::Icon::Terminal)
+                .into_item(),
+            MenuItemFields::new("New worktree with Claude")
+                .with_on_select_action(WorkspaceAction::OpenFavouriteProjectWorktree { target })
+                .with_icon(icons::Icon::GitBranch)
+                .into_item(),
+        ];
+        if entry.dev_command().is_some() {
+            items.push(
+                MenuItemFields::new("Start dev server")
+                    .with_on_select_action(WorkspaceAction::RunFavouriteProjectDevCommand {
+                        target,
+                    })
+                    .with_icon(icons::Icon::Play)
+                    .into_item(),
+            );
+        }
+        if !target.is_app() {
+            items.push(
+                MenuItemFields::new("Add app…")
+                    .with_on_select_action(WorkspaceAction::AddFavouriteProjectApp {
+                        index: target.project,
+                    })
+                    .into_item(),
+            );
+        }
+        items.push(
+            MenuItemFields::new(if target.is_app() {
+                "Edit app…"
+            } else {
+                "Edit project…"
+            })
+            .with_on_select_action(WorkspaceAction::EditFavouriteProject { target })
+            .into_item(),
+        );
+        items.push(
+            MenuItemFields::new("Remove from projects")
+                .with_on_select_action(WorkspaceAction::RemoveFavouriteProject { target })
+                .with_icon(icons::Icon::X)
+                .into_item(),
+        );
+        let anchor = NewSessionMenuAnchor::Pointer(position);
+        let menu_height = self.new_session_menu_max_height(anchor, ctx);
+        ctx.update_view(&self.new_session_dropdown_menu, |menu, view_ctx| {
+            menu.set_width(268.);
+            menu.set_height(menu_height);
+            menu.set_items(items, view_ctx);
+            menu.reset_selection(view_ctx);
+        });
+        self.show_new_session_dropdown_menu = Some(anchor);
+        ctx.focus(&self.new_session_dropdown_menu);
         ctx.notify();
     }
 
@@ -11584,7 +12024,16 @@ impl Workspace {
         }
 
         match toml::from_str::<crate::tab_configs::TabConfig>(&toml_content) {
-            Ok(tab_config) => {
+            Ok(mut tab_config) => {
+                // Varp: opened from a favourite project, the worktree's tab goes on to start
+                // `claude` (in memory only; the saved config stays a plain worktree).
+                if std::mem::take(&mut self.pending_worktree_claude) {
+                    for pane in tab_config.panes.iter_mut() {
+                        if let Some(commands) = pane.commands.as_mut() {
+                            commands.push("claude".to_string());
+                        }
+                    }
+                }
                 let naming_mode = if worktree_branch_name.is_some() {
                     WorktreeBranchNamingMode::Manual
                 } else {
@@ -25015,6 +25464,44 @@ impl Workspace {
                     !self.vertical_tabs_panel.other_section_collapsed;
                 ctx.notify();
             }
+            OpenFavouriteProject { target } => self.open_favourite_project(*target, ctx),
+            OpenFavouriteProjectWithClaude { target } => {
+                self.open_favourite_project_with_claude(*target, ctx);
+            }
+            OpenFavouriteProjectWorktree { target } => {
+                self.open_favourite_project_worktree(*target, ctx);
+            }
+            RunFavouriteProjectDevCommand { target } => {
+                self.run_favourite_project_dev_command(*target, ctx);
+            }
+            OpenFavouriteProjectMenu { target, position } => {
+                self.open_favourite_project_menu(*target, *position, ctx);
+            }
+            EditFavouriteProject { target } => self.open_project_edit_modal(*target, ctx),
+            RemoveFavouriteProject { target } => self.remove_favourite_project(*target, ctx),
+            AddFavouriteProject => self.open_favourite_project_picker(None, ctx),
+            AddFavouriteProjectApp { index } => {
+                self.open_favourite_project_picker(Some(*index), ctx);
+            }
+            ToggleFavouriteProjectCollapsed { index } => {
+                self.toggle_favourite_project_collapsed(*index, ctx);
+            }
+            AddTabFolderToProjects { pane_group_id } => {
+                let pwd = self
+                    .tabs
+                    .iter()
+                    .find(|tab| tab.pane_group.id() == *pane_group_id)
+                    .and_then(|tab| tab.pane_group.as_ref(ctx).active_session_view(ctx))
+                    .and_then(|view| view.as_ref(ctx).pwd());
+                if let Some(pwd) = pwd {
+                    self.add_favourite_project(pwd, ctx);
+                }
+            }
+            ToggleProjectsSectionCollapsed => {
+                self.vertical_tabs_panel.projects_section_collapsed =
+                    !self.vertical_tabs_panel.projects_section_collapsed;
+                ctx.notify();
+            }
             SetTabInactive {
                 pane_group_id,
                 inactive,
@@ -28423,6 +28910,9 @@ impl View for Workspace {
 
         if self.new_worktree_modal.is_open() {
             stack.add_child(self.new_worktree_modal.render());
+        }
+        if self.project_edit_modal.is_open() {
+            stack.add_child(self.project_edit_modal.render());
         }
 
         if self.workflow_modal.as_ref(app).is_open() {

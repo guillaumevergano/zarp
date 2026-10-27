@@ -800,6 +800,14 @@ pub(super) struct VerticalTabsPanelState {
     pub(super) show_settings_popup: bool,
     /// The framed sidebar's "Other" section (tabs in no group) is folded.
     pub(super) other_section_collapsed: bool,
+    /// Varp: the "Projects" section (favourite folders) is folded.
+    pub(super) projects_section_collapsed: bool,
+    projects_section_header_mouse_state: MouseStateHandle,
+    /// The "Projects" header's "+" (folder picker).
+    projects_section_add_mouse_state: MouseStateHandle,
+    /// Per project row: the row, its worktree chip and its dev server chip.
+    project_row_mouse_states:
+        RefCell<HashMap<crate::workspace::action::ProjectRef, [MouseStateHandle; 4]>>,
     other_section_header_mouse_state: MouseStateHandle,
     /// The "Other" header's "+" (new ungrouped tab at the end).
     other_section_new_tab_mouse_state: MouseStateHandle,
@@ -848,6 +856,10 @@ impl Default for VerticalTabsPanelState {
             panel_right_click_mouse_state: Default::default(),
             show_settings_popup: false,
             other_section_collapsed: false,
+            projects_section_collapsed: false,
+            projects_section_header_mouse_state: Default::default(),
+            projects_section_add_mouse_state: Default::default(),
+            project_row_mouse_states: RefCell::default(),
             other_section_header_mouse_state: Default::default(),
             other_section_new_tab_mouse_state: Default::default(),
             sidebar_toggle_mouse_state: Default::default(),
@@ -2485,6 +2497,7 @@ fn render_groups(
         // Sections 14 px apart, rows 1 px apart; tabs in no group gather in "Other" at the end
         // (the workspace keeps them last).
         groups = groups.with_spacing(sidebar::SECTION_GAP);
+        groups.add_child(render_framed_projects_section(state, workspace, app));
         if !pinned.is_empty() {
             groups.add_child(render_framed_pinned_section(
                 state,
@@ -3665,6 +3678,85 @@ fn render_framed_group_header(
     })
     .finish();
     SavePosition::new(header, &position_id).finish()
+}
+
+/// Varp: the framed sidebar's first section, the favourite projects
+/// (`appearance.vertical_tabs.favourite_projects`). A row opens a tab in its folder; hovering it
+/// shows the worktree and dev server chips, right-clicking it the project's menu. The header's
+/// "+" adds a folder.
+fn render_framed_projects_section(
+    state: &VerticalTabsPanelState,
+    workspace: &Workspace,
+    app: &AppContext,
+) -> Box<dyn Element> {
+    let projects = TabSettings::as_ref(app)
+        .favourite_projects
+        .value()
+        .0
+        .clone();
+    let collapsed = state.projects_section_collapsed;
+    let mouse_state = state.projects_section_header_mouse_state.clone();
+    let hovered = mouse_state.lock().is_ok_and(|state| state.is_hovered());
+    let content = sidebar::section_header_content(
+        sidebar::section_label("Projects", app),
+        projects.len(),
+        0,
+        collapsed,
+        hovered
+            .then(|| sidebar::projects_add_button(state.projects_section_add_mouse_state.clone())),
+        app,
+    );
+    let header = Hoverable::new(mouse_state, move |hover| {
+        sidebar::hover_fill(content, hover.is_hovered())
+    })
+    .with_cursor(Cursor::PointingHand)
+    .with_defer_events_to_children()
+    .on_click(|ctx, _, _| {
+        ctx.dispatch_typed_action(WorkspaceAction::ToggleProjectsSectionCollapsed);
+    })
+    .finish();
+    let mut column = Flex::column()
+        .with_main_axis_size(MainAxisSize::Min)
+        .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_spacing(sidebar::ROW_GAP)
+        .with_child(header);
+    if !collapsed {
+        use crate::workspace::action::ProjectRef;
+        let states = |target: ProjectRef| {
+            state
+                .project_row_mouse_states
+                .borrow_mut()
+                .entry(target)
+                .or_default()
+                .clone()
+        };
+        for (index, project) in projects.iter().enumerate() {
+            let target = ProjectRef::project(index);
+            column.add_child(sidebar::project_row(
+                target,
+                &project.entry(),
+                sidebar::project_is_open(&project.path, workspace, app),
+                (!project.apps.is_empty()).then_some(project.collapsed),
+                states(target),
+                app,
+            ));
+            if project.collapsed {
+                continue;
+            }
+            for (app_index, entry) in project.apps.iter().enumerate() {
+                let target = ProjectRef::app(index, app_index);
+                column.add_child(sidebar::project_row(
+                    target,
+                    entry,
+                    sidebar::project_is_open(&entry.path, workspace, app),
+                    None,
+                    states(target),
+                    app,
+                ));
+            }
+        }
+    }
+    column.finish()
 }
 
 /// The framed sidebar's first section: tabs pinned on their tmux session, last pinned first
@@ -10424,6 +10516,203 @@ pub(super) mod sidebar {
             })
         });
         rows
+    }
+
+    /// Varp: whether a tab's shell is in `path` or below it.
+    pub(super) fn project_is_open(path: &str, workspace: &Workspace, app: &AppContext) -> bool {
+        let prefix = format!("{}/", path.trim_end_matches('/'));
+        workspace.tabs.iter().any(|tab| {
+            tab.pane_group
+                .as_ref(app)
+                .active_session_view(app)
+                .and_then(|view| view.as_ref(app).pwd())
+                .is_some_and(|pwd| pwd == path || pwd.starts_with(&prefix))
+        })
+    }
+
+    /// The "Projects" header's "+": the section chip, opening the folder picker.
+    pub(super) fn projects_add_button(mouse_state: MouseStateHandle) -> Box<dyn Element> {
+        action_chip(
+            mouse_state,
+            WarpIcon::SidebarAdd,
+            9.,
+            WorkspaceAction::AddFavouriteProject,
+        )
+    }
+
+    /// An 18 px chip with a glyph that dispatches `action`; the hover fill is the close X's.
+    fn action_chip(
+        mouse_state: MouseStateHandle,
+        icon: WarpIcon,
+        glyph_size: f32,
+        action: WorkspaceAction,
+    ) -> Box<dyn Element> {
+        Hoverable::new(mouse_state, move |state| {
+            let background = if state.is_hovered() {
+                colors::CLOSE_BG_HOVER()
+            } else {
+                colors::CLOSE_BG()
+            };
+            Container::new(
+                ConstrainedBox::new(
+                    Align::new(glyph(icon, colors::CLOSE_INK(), glyph_size)).finish(),
+                )
+                .with_width(18.)
+                .with_height(18.)
+                .finish(),
+            )
+            .with_background_color(background)
+            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(5.)))
+            .finish()
+        })
+        .with_cursor(Cursor::PointingHand)
+        .on_click(move |ctx, _, _| {
+            ctx.dispatch_typed_action(action.clone());
+        })
+        .finish()
+    }
+
+    /// Varp: a row of the "Projects" section: a project or one of its apps (indented). A chevron
+    /// folds a project's apps; then the emoji or a folder glyph, the name, and on the right the
+    /// worktree and dev server chips while hovered, or a dot when a tab is already in the folder.
+    /// `fold` is `Some(collapsed)` for a project with apps.
+    pub(super) fn project_row(
+        target: crate::workspace::action::ProjectRef,
+        entry: &crate::workspace::tab_settings::ProjectEntry,
+        open: bool,
+        fold: Option<bool>,
+        [row_state, worktree_state, dev_state, fold_state]: [MouseStateHandle; 4],
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let name = entry.name.clone();
+        let emoji = entry.emoji().map(str::to_owned);
+        let has_dev_command = entry.dev_command().is_some();
+        let is_app = target.is_app();
+        Hoverable::new(row_state, move |state| {
+            let hovered = state.is_hovered();
+            let weight = if open {
+                Weight::Semibold
+            } else {
+                Weight::Normal
+            };
+            let mut line = Flex::row()
+                .with_main_axis_size(MainAxisSize::Max)
+                .with_cross_axis_alignment(CrossAxisAlignment::Center)
+                .with_spacing(8.);
+            if let Some(collapsed) = fold {
+                let icon = if collapsed {
+                    WarpIcon::ChevronRight
+                } else {
+                    WarpIcon::ChevronDown
+                };
+                line.add_child(action_chip(
+                    fold_state.clone(),
+                    icon,
+                    11.,
+                    WorkspaceAction::ToggleFavouriteProjectCollapsed {
+                        index: target.project,
+                    },
+                ));
+            }
+            let leading: Box<dyn Element> = match &emoji {
+                Some(emoji) => {
+                    text(emoji.clone(), 14., colors::INK(), Weight::Normal, app).finish()
+                }
+                None => glyph(
+                    WarpIcon::Folder,
+                    colors::SUB(),
+                    if is_app { 13. } else { 15. },
+                ),
+            };
+            line.add_child(
+                ConstrainedBox::new(Align::new(leading).finish())
+                    .with_width(18.)
+                    .with_height(18.)
+                    .finish(),
+            );
+            line.add_child(
+                Expanded::new(
+                    1.,
+                    text(name.clone(), ROW_TITLE_SIZE, colors::INK(), weight, app).finish(),
+                )
+                .finish(),
+            );
+            let trailing: Option<Box<dyn Element>> = if hovered {
+                let dev_action = if has_dev_command {
+                    WorkspaceAction::RunFavouriteProjectDevCommand { target }
+                } else {
+                    WorkspaceAction::EditFavouriteProject { target }
+                };
+                Some(
+                    Flex::row()
+                        .with_cross_axis_alignment(CrossAxisAlignment::Center)
+                        .with_spacing(4.)
+                        .with_child(action_chip(
+                            worktree_state.clone(),
+                            WarpIcon::GitBranch,
+                            11.,
+                            WorkspaceAction::OpenFavouriteProjectWorktree { target },
+                        ))
+                        .with_child(action_chip(
+                            dev_state.clone(),
+                            WarpIcon::Play,
+                            11.,
+                            dev_action,
+                        ))
+                        .finish(),
+                )
+            } else if open {
+                Some(
+                    ConstrainedBox::new(
+                        Container::new(Empty::new().finish())
+                            .with_background_color(colors::ICON_STRONG())
+                            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
+                            .finish(),
+                    )
+                    .with_width(6.)
+                    .with_height(6.)
+                    .finish(),
+                )
+            } else {
+                None
+            };
+            if let Some(trailing) = trailing {
+                line.add_child(
+                    ConstrainedBox::new(Align::new(trailing).finish())
+                        .with_height(18.)
+                        .finish(),
+                );
+            }
+            let left = if is_app { 12. + 22. } else { 12. };
+            let container = Container::new(line.finish())
+                .with_padding(Padding::uniform(0.).with_left(left).with_right(8.))
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(ROW_RADIUS)));
+            let container = if hovered {
+                container.with_background_color(colors::HOVER())
+            } else {
+                container
+            };
+            ConstrainedBox::new(container.finish())
+                .with_height(ROW_HEIGHT)
+                .finish()
+        })
+        .with_cursor(Cursor::PointingHand)
+        .with_defer_events_to_children()
+        .on_click(move |ctx, _, _| {
+            let action = if is_app {
+                WorkspaceAction::OpenFavouriteProjectWithClaude { target }
+            } else {
+                WorkspaceAction::OpenFavouriteProject { target }
+            };
+            ctx.dispatch_typed_action(action);
+        })
+        .on_right_click(move |ctx, _, position| {
+            ctx.dispatch_typed_action(WorkspaceAction::OpenFavouriteProjectMenu {
+                target,
+                position,
+            });
+        })
+        .finish()
     }
 
     /// WarpOss: the tabs ⌘1..⌘8 reach in the framed sidebar, top to bottom: "Pinned", the
