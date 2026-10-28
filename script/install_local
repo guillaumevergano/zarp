@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Builds Varp in release and installs it as /Applications/Varp.app (or $VARP_INSTALL_DIR/Varp.app),
-# signed ad hoc like the development build: no notarization, no automatic updates. Run it again
+# signed like the development build (the "Varp Dev" certificate when present, else ad hoc): no notarization, no automatic updates. Run it again
 # after pulling to replace the installed copy; a running Varp from that location is asked to quit
 # first.
 #

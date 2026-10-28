@@ -145,7 +145,17 @@ if [[ ",$FEATURES," =~ ",warp_control_cli," ]]; then
 fi
 
 echo "Codesigning app..."
-SIGNING_CERT="$(security find-identity -p codesigning -v | grep "Apple Development" | awk '{print $2}' | head -1)"
+# Varp: sign with a stable identity, so macOS keeps the permissions it granted (other apps'
+# data, keychain) across rebuilds. In order: VARP_SIGN_IDENTITY, an Apple Development
+# certificate, the self-signed "Varp Dev" certificate of the login keychain (listed without
+# -v: it is not trusted, which codesign does not need), then ad hoc.
+SIGNING_CERT="${VARP_SIGN_IDENTITY:-}"
+if [ -z "$SIGNING_CERT" ]; then
+    SIGNING_CERT="$(security find-identity -p codesigning -v | grep "Apple Development" | awk '{print $2}' | head -1)"
+fi
+if [ -z "$SIGNING_CERT" ]; then
+    SIGNING_CERT="$(security find-identity -p codesigning | grep '"Varp Dev"' | awk '{print $2}' | head -1)"
+fi
 codesign --force --deep --options runtime --sign "${SIGNING_CERT:--}" "$WARP_APP_PATH" --entitlements script/Debug-Entitlements.plist
 
 if [ "$DONT_OPEN" = false ] ; then
