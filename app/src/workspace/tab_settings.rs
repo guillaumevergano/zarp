@@ -493,8 +493,43 @@ settings::macros::implement_setting_for_enum!(
     description: "Subtitle shown on compact vertical tabs.",
 );
 
+/// Varp: what a session row's badge shows about its Claude Code session.
+#[derive(
+    Default,
+    Debug,
+    serde::Serialize,
+    serde::Deserialize,
+    PartialEq,
+    Copy,
+    Clone,
+    schemars::JsonSchema,
+    settings_value::SettingsValue,
+)]
+#[schemars(
+    description = "The badge after a Claude Code session's title: model and context used, model only, model and cost, or none.",
+    rename_all = "snake_case"
+)]
+pub enum SessionBadge {
+    #[default]
+    ModelContext,
+    Model,
+    ModelCost,
+    Off,
+}
+
+settings::macros::implement_setting_for_enum!(
+    SessionBadge,
+    TabSettings,
+    SupportedPlatforms::ALL,
+    SyncToCloud::Never,
+    surface: settings::SettingSurfaces::GUI,
+    private: false,
+    toml_path: "appearance.vertical_tabs.session_badge",
+    description: "The badge after a Claude Code session's title in the sidebar: model_context (\"Fable 5.1 · 25%\"), model, model_cost, or off. Read from the status line Varp sets for Claude Code.",
+);
+
 /// Varp: what a project and each of its apps carry: a name, a folder, an optional emoji shown
-/// before the name, and an optional dev server command.
+/// before the name, and an optional local site address (`dev_url`).
 #[derive(
     Debug,
     PartialEq,
@@ -513,11 +548,16 @@ pub struct ProjectEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
     pub emoji: Option<String>,
+    /// Ignored: the dev server command of an earlier Varp. Read so old settings still load,
+    /// never written back.
+    #[serde(default, skip_serializing)]
+    #[schemars(skip)]
+    pub dev_command: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(
-        description = "Command that starts the project's development server, run in a new tab in the folder."
+        description = "Address of the project's local site, opened in the default browser by the row's play button."
     )]
-    pub dev_command: Option<String>,
+    pub dev_url: Option<String>,
 }
 
 impl ProjectEntry {
@@ -532,6 +572,7 @@ impl ProjectEntry {
             path,
             emoji: None,
             dev_command: None,
+            dev_url: None,
         }
     }
 
@@ -542,11 +583,11 @@ impl ProjectEntry {
             .filter(|emoji| !emoji.is_empty())
     }
 
-    pub fn dev_command(&self) -> Option<&str> {
-        self.dev_command
+    pub fn dev_url(&self) -> Option<&str> {
+        self.dev_url
             .as_deref()
             .map(str::trim)
-            .filter(|command| !command.is_empty())
+            .filter(|url| !url.is_empty())
     }
 }
 
@@ -569,11 +610,16 @@ pub struct FavouriteProject {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
     pub emoji: Option<String>,
+    /// Ignored: the dev server command of an earlier Varp. Read so old settings still load,
+    /// never written back.
+    #[serde(default, skip_serializing)]
+    #[schemars(skip)]
+    pub dev_command: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(
-        description = "Command that starts the project's development server, run in a new tab in the folder."
+        description = "Address of the project's local site, opened in the default browser by the row's play button."
     )]
-    pub dev_command: Option<String>,
+    pub dev_url: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(
         description = "Apps inside the project, listed under it; opening one starts Claude in its folder."
@@ -595,6 +641,7 @@ impl FavouriteProject {
             path: entry.path,
             emoji: entry.emoji,
             dev_command: entry.dev_command,
+            dev_url: entry.dev_url,
             apps: Vec::new(),
             collapsed: false,
         }
@@ -607,6 +654,7 @@ impl FavouriteProject {
             path: self.path.clone(),
             emoji: self.emoji.clone(),
             dev_command: self.dev_command.clone(),
+            dev_url: self.dev_url.clone(),
         }
     }
 
@@ -615,6 +663,7 @@ impl FavouriteProject {
         self.path = entry.path;
         self.emoji = entry.emoji;
         self.dev_command = entry.dev_command;
+        self.dev_url = entry.dev_url;
     }
 }
 
@@ -640,7 +689,7 @@ settings::macros::implement_setting_for_enum!(
     private: false,
     toml_path: "appearance.vertical_tabs.favourite_projects",
     max_table_depth: 0,
-    description: "Favourite projects listed at the top of the sidebar: name, folder, optional emoji and dev server command, and the apps inside each.",
+    description: "Favourite projects listed at the top of the sidebar: name, folder, optional emoji and local site address, and the apps inside each.",
 );
 
 define_settings_group!(TabSettings, settings: [
@@ -730,6 +779,7 @@ define_settings_group!(TabSettings, settings: [
     vertical_tabs_view_mode: VerticalTabsViewMode,
     sidebar_scheme: SidebarScheme,
     favourite_projects: FavouriteProjects,
+    session_badge: SessionBadge,
     vertical_tabs_primary_info: VerticalTabsPrimaryInfo,
     vertical_tabs_compact_subtitle: VerticalTabsCompactSubtitle,
     vertical_tabs_show_pr_link: VerticalTabsShowPrLink {
@@ -811,6 +861,19 @@ define_settings_group!(TabSettings, settings: [
         storage_key: "IntegrationsLimitRingsProvider",
         toml_path: "integrations.limit_rings.provider",
         description: "The provider whose usage the sidebar's footer shows (a case-insensitive part of its name, \"claude\" by default). Empty shows the first provider read.",
+    },
+    // Varp: what Varp runs to start Claude in a folder (an app's row, "Open with Claude", a
+    // project's worktree).
+    claude_command: ClaudeCommand {
+        type: String,
+        default: "claude --dangerously-skip-permissions".to_string(),
+        supported_platforms: SupportedPlatforms::ALL,
+        sync_to_cloud: SyncToCloud::Never,
+        surface: settings::SettingSurfaces::GUI,
+        private: false,
+        storage_key: "IntegrationsClaudeCommand",
+        toml_path: "integrations.claude_command",
+        description: "The command Varp runs to start Claude Code from the sidebar's projects (an app's row, \"Open with Claude\", a new worktree). Default: claude --dangerously-skip-permissions.",
     },
     tmux_sync_enabled: TmuxSyncEnabled {
         type: bool,

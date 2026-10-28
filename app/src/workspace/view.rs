@@ -2373,7 +2373,7 @@ impl Workspace {
             Modal::new(Some("Edit project".to_string()), body, ctx)
                 .with_modal_style(UiComponentStyles {
                     width: Some(520.),
-                    height: Some(370.),
+                    height: Some(440.),
                     ..Default::default()
                 })
                 .with_header_style(UiComponentStyles {
@@ -4085,10 +4085,12 @@ impl Workspace {
             }
             // Varp: the palette is re-read on the next render; the glass follows it there.
             TabSettingsChangedEvent::SidebarScheme { .. }
-            | TabSettingsChangedEvent::FavouriteProjects { .. } => ctx.notify(),
+            | TabSettingsChangedEvent::FavouriteProjects { .. }
+            | TabSettingsChangedEvent::SessionBadge { .. } => ctx.notify(),
             // The next tmux poll (every 10 s) reads the new values.
             TabSettingsChangedEvent::TmuxSyncEnabled { .. }
-            | TabSettingsChangedEvent::TmuxSessionScript { .. } => {}
+            | TabSettingsChangedEvent::TmuxSessionScript { .. }
+            | TabSettingsChangedEvent::ClaudeCommand { .. } => {}
             TabSettingsChangedEvent::UseVerticalTabs { .. } => {
                 let vertical_tabs_enabled = *TabSettings::as_ref(ctx).use_vertical_tabs;
                 // During HOA onboarding, keep the vertical tabs panel open
@@ -11726,7 +11728,12 @@ impl Workspace {
         let Some(entry) = Self::favourite_project_entry(target, ctx) else {
             return;
         };
-        self.open_favourite_project_command_tab(&entry.path, "claude".to_string(), entry.name, ctx);
+        self.open_favourite_project_command_tab(
+            &entry.path,
+            Self::claude_command(ctx),
+            entry.name,
+            ctx,
+        );
     }
 
     /// The "New worktree" modal on the project's repo; its tab will also start `claude`.
@@ -11745,25 +11752,29 @@ impl Workspace {
         ctx.notify();
     }
 
-    /// The dev server command in a new tab in the folder; with no command yet, the edit modal.
-    fn run_favourite_project_dev_command(
-        &mut self,
-        target: ProjectRef,
-        ctx: &mut ViewContext<Self>,
-    ) {
+    /// What Varp runs to start Claude (`integrations.claude_command`), "claude" if left empty.
+    fn claude_command(ctx: &AppContext) -> String {
+        let command = TabSettings::as_ref(ctx)
+            .claude_command
+            .value()
+            .trim()
+            .to_owned();
+        if command.is_empty() {
+            "claude".to_owned()
+        } else {
+            command
+        }
+    }
+
+    /// The project's local site in the default browser; with no address yet, the edit modal.
+    fn open_favourite_project_url(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
         let Some(entry) = Self::favourite_project_entry(target, ctx) else {
             return;
         };
-        let Some(command) = entry.dev_command() else {
-            self.open_project_edit_modal(target, ctx);
-            return;
-        };
-        self.open_favourite_project_command_tab(
-            &entry.path,
-            command.to_string(),
-            format!("{} · dev", entry.name),
-            ctx,
-        );
+        match entry.dev_url() {
+            Some(url) => ctx.open_url(url),
+            None => self.open_project_edit_modal(target, ctx),
+        }
     }
 
     fn open_project_edit_modal(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
@@ -11805,15 +11816,11 @@ impl Workspace {
         use crate::workspace::project_edit_modal::ProjectEditModalEvent;
         match event {
             ProjectEditModalEvent::Close => self.close_project_edit_modal(ctx),
-            ProjectEditModalEvent::Submit {
-                name,
-                emoji,
-                command,
-            } => {
+            ProjectEditModalEvent::Submit { name, emoji, url } => {
                 if let Some(target) = self.project_edit_modal_target {
                     let name = name.trim().to_string();
                     let emoji = emoji.trim().to_string();
-                    let command = command.trim().to_string();
+                    let url = url.trim().to_string();
                     Self::update_favourite_project_entry(
                         target,
                         move |entry| {
@@ -11826,7 +11833,7 @@ impl Workspace {
                                 name
                             };
                             entry.emoji = (!emoji.is_empty()).then_some(emoji);
-                            entry.dev_command = (!command.is_empty()).then_some(command);
+                            entry.dev_url = (!url.is_empty()).then_some(url);
                         },
                         ctx,
                     );
@@ -11893,12 +11900,10 @@ impl Workspace {
                 .with_icon(icons::Icon::GitBranch)
                 .into_item(),
         ];
-        if entry.dev_command().is_some() {
+        if let Some(url) = entry.dev_url() {
             items.push(
-                MenuItemFields::new("Start dev server")
-                    .with_on_select_action(WorkspaceAction::RunFavouriteProjectDevCommand {
-                        target,
-                    })
+                MenuItemFields::new(format!("Open {url}"))
+                    .with_on_select_action(WorkspaceAction::OpenFavouriteProjectUrl { target })
                     .with_icon(icons::Icon::Play)
                     .into_item(),
             );
@@ -12030,7 +12035,7 @@ impl Workspace {
                 if std::mem::take(&mut self.pending_worktree_claude) {
                     for pane in tab_config.panes.iter_mut() {
                         if let Some(commands) = pane.commands.as_mut() {
-                            commands.push("claude".to_string());
+                            commands.push(Self::claude_command(ctx));
                         }
                     }
                 }
@@ -25471,9 +25476,6 @@ impl Workspace {
             OpenFavouriteProjectWorktree { target } => {
                 self.open_favourite_project_worktree(*target, ctx);
             }
-            RunFavouriteProjectDevCommand { target } => {
-                self.run_favourite_project_dev_command(*target, ctx);
-            }
             OpenFavouriteProjectMenu { target, position } => {
                 self.open_favourite_project_menu(*target, *position, ctx);
             }
@@ -25486,6 +25488,7 @@ impl Workspace {
             ToggleFavouriteProjectCollapsed { index } => {
                 self.toggle_favourite_project_collapsed(*index, ctx);
             }
+            OpenFavouriteProjectUrl { target } => self.open_favourite_project_url(*target, ctx),
             AddTabFolderToProjects { pane_group_id } => {
                 let pwd = self
                     .tabs

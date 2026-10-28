@@ -454,6 +454,7 @@ fn render_pane_row_element(
         group_badge: _,
         row_close,
         sidebar_surface,
+        session_badge: _,
     } = props;
     let is_selected = is_active_tab && is_focused;
     let show_pin = FeatureFlag::PinnedTabs.is_enabled() && is_pinned && !container_is_hovered;
@@ -805,9 +806,12 @@ pub(super) struct VerticalTabsPanelState {
     projects_section_header_mouse_state: MouseStateHandle,
     /// The "Projects" header's "+" (folder picker).
     projects_section_add_mouse_state: MouseStateHandle,
-    /// Per project row: the row, its worktree chip and its dev server chip.
+    /// Per project row: the row, its worktree chip, its dev server chip and its fold chevron.
     project_row_mouse_states:
         RefCell<HashMap<crate::workspace::action::ProjectRef, [MouseStateHandle; 4]>>,
+    /// Varp: per Claude Code session (by id): the hover state of its row's model badge and the
+    /// row's title, for the footer card.
+    session_badge_mouse_states: RefCell<HashMap<String, (MouseStateHandle, String)>>,
     other_section_header_mouse_state: MouseStateHandle,
     /// The "Other" header's "+" (new ungrouped tab at the end).
     other_section_new_tab_mouse_state: MouseStateHandle,
@@ -860,6 +864,7 @@ impl Default for VerticalTabsPanelState {
             projects_section_header_mouse_state: Default::default(),
             projects_section_add_mouse_state: Default::default(),
             project_row_mouse_states: RefCell::default(),
+            session_badge_mouse_states: RefCell::default(),
             other_section_header_mouse_state: Default::default(),
             other_section_new_tab_mouse_state: Default::default(),
             sidebar_toggle_mouse_state: Default::default(),
@@ -973,6 +978,9 @@ struct PaneProps<'a> {
     row_close: Option<(usize, MouseStateHandle)>,
     /// Set for rows of the framed sidebar: the surface the row paints itself.
     sidebar_surface: Option<sidebar::RowSurface>,
+    /// Varp: the model badge after the title, for a Claude Code session with a status line
+    /// reading (`appearance.vertical_tabs.session_badge`).
+    session_badge: Option<sidebar::SessionBadgeProps>,
 }
 
 struct PaneRowState {
@@ -2976,6 +2984,16 @@ fn render_tab_group_internal(
                     pane_props.hosts_tmux_agent = workspace
                         .tmux_agent_terminals
                         .contains(&terminal_pane.terminal_view(app).id());
+                    if framed {
+                        let title = pane_props.displayed_title().to_owned();
+                        pane_props.session_badge = sidebar::session_badge_props(
+                            terminal_pane.terminal_view(app).id(),
+                            title,
+                            workspace,
+                            state,
+                            app,
+                        );
+                    }
                 }
                 if stack_panes_flush {
                     pane_props.stack_position = PaneRowStackPosition::Flush {
@@ -5144,6 +5162,7 @@ impl<'a> PaneProps<'a> {
             group_badge: None,
             row_close: None,
             sidebar_surface: None,
+            session_badge: None,
         })
     }
 
@@ -10027,6 +10046,86 @@ pub(super) mod sidebar {
         row.finish()
     }
 
+    /// Varp: the model badge after a session row's title.
+    pub(in crate::workspace::view) struct SessionBadgeProps {
+        pub text: String,
+        /// The context is 80 % used or more: the badge takes the "needs you" colour.
+        pub hot: bool,
+        /// The reading is older than 15 minutes: the badge is dimmed.
+        pub stale: bool,
+        pub mouse_state: MouseStateHandle,
+    }
+
+    /// The badge for the Claude Code session in `terminal_view_id`, when the session is known
+    /// (the hooks plugin gave its id) and its status line file was read. Remembers the row's
+    /// title with the badge's hover state, so the footer card can name the session.
+    pub(in crate::workspace::view) fn session_badge_props(
+        terminal_view_id: EntityId,
+        title: String,
+        workspace: &Workspace,
+        state: &super::VerticalTabsPanelState,
+        app: &AppContext,
+    ) -> Option<SessionBadgeProps> {
+        use crate::workspace::tab_settings::TabSettings;
+        use settings::Setting as _;
+        let setting = *TabSettings::as_ref(app).session_badge.value();
+        let session = CLIAgentSessionsModel::as_ref(app).session(terminal_view_id)?;
+        if !matches!(session.agent, crate::terminal::CLIAgent::Claude) {
+            return None;
+        }
+        let id = session.session_context.session_id.clone()?;
+        let reading = workspace.limit_rings.sessions.get(&id)?;
+        let text = reading.badge(setting)?;
+        let mut states = state.session_badge_mouse_states.borrow_mut();
+        let (mouse_state, remembered) = states.entry(id).or_default();
+        *remembered = title;
+        Some(SessionBadgeProps {
+            text,
+            hot: reading.hot(),
+            stale: reading.stale,
+            mouse_state: mouse_state.clone(),
+        })
+    }
+
+    /// The title, then the session's model badge in the group badge's shape ("varp [Fable 5.1 ·
+    /// 25%]"). Hovering the badge opens the footer card with the session's numbers.
+    fn with_session_badge(
+        title: Box<dyn Element>,
+        badge: &SessionBadgeProps,
+        fade: f32,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let alpha = if badge.stale { fade * 0.55 } else { fade };
+        let (color, weight) = if badge.hot {
+            (colors::NEEDS_TEXT(), Weight::Semibold)
+        } else {
+            (colors::SUB(), Weight::Normal)
+        };
+        let chip = Container::new(
+            text(
+                badge.text.clone(),
+                10.,
+                scale_alpha(color, alpha),
+                weight,
+                app,
+            )
+            .finish(),
+        )
+        .with_padding(Padding::uniform(1.).with_left(4.).with_right(4.))
+        .with_background_color(scale_alpha(colors::HOVER(), alpha))
+        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
+        .finish();
+        let chip = Hoverable::new(badge.mouse_state.clone(), move |_| chip).finish();
+        let chip = ConstrainedBox::new(chip).with_max_width(150.).finish();
+        Flex::row()
+            .with_main_axis_size(MainAxisSize::Min)
+            .with_cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_spacing(6.)
+            .with_child(Shrinkable::new(1., title).finish())
+            .with_child(chip)
+            .finish()
+    }
+
     fn row_title_text(
         title: String,
         ink: ColorU,
@@ -10159,6 +10258,9 @@ pub(super) mod sidebar {
         let mut title = row_title_text(title_string, scale_alpha(ink, fade), unread, app);
         if let Some(group) = props.group_badge.clone() {
             title = with_group_badge(title, group, fade, app);
+        }
+        if let Some(badge) = props.session_badge.as_ref() {
+            title = with_session_badge(title, badge, fade, app);
         }
         let time =
             time_string.map(|time| row_time_text(time, scale_alpha(colors::SUB(), fade), app));
@@ -10574,8 +10676,9 @@ pub(super) mod sidebar {
 
     /// Varp: a row of the "Projects" section: a project or one of its apps (indented). A chevron
     /// folds a project's apps; then the emoji or a folder glyph, the name, and on the right the
-    /// worktree and dev server chips while hovered, or a dot when a tab is already in the folder.
-    /// `fold` is `Some(collapsed)` for a project with apps.
+    /// worktree and play chips while hovered (play opens the local site, or asks for its
+    /// address), otherwise a dot when a tab is already in the folder. `fold` is
+    /// `Some(collapsed)` for a project with apps.
     pub(super) fn project_row(
         target: crate::workspace::action::ProjectRef,
         entry: &crate::workspace::tab_settings::ProjectEntry,
@@ -10586,7 +10689,7 @@ pub(super) mod sidebar {
     ) -> Box<dyn Element> {
         let name = entry.name.clone();
         let emoji = entry.emoji().map(str::to_owned);
-        let has_dev_command = entry.dev_command().is_some();
+        let has_url = entry.dev_url().is_some();
         let is_app = target.is_app();
         Hoverable::new(row_state, move |state| {
             let hovered = state.is_hovered();
@@ -10637,9 +10740,20 @@ pub(super) mod sidebar {
                 )
                 .finish(),
             );
+            let dot = |color: ColorU| -> Box<dyn Element> {
+                ConstrainedBox::new(
+                    Container::new(Empty::new().finish())
+                        .with_background_color(color)
+                        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
+                        .finish(),
+                )
+                .with_width(6.)
+                .with_height(6.)
+                .finish()
+            };
             let trailing: Option<Box<dyn Element>> = if hovered {
-                let dev_action = if has_dev_command {
-                    WorkspaceAction::RunFavouriteProjectDevCommand { target }
+                let dev_action = if has_url {
+                    WorkspaceAction::OpenFavouriteProjectUrl { target }
                 } else {
                     WorkspaceAction::EditFavouriteProject { target }
                 };
@@ -10661,20 +10775,8 @@ pub(super) mod sidebar {
                         ))
                         .finish(),
                 )
-            } else if open {
-                Some(
-                    ConstrainedBox::new(
-                        Container::new(Empty::new().finish())
-                            .with_background_color(colors::ICON_STRONG())
-                            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
-                            .finish(),
-                    )
-                    .with_width(6.)
-                    .with_height(6.)
-                    .finish(),
-                )
             } else {
-                None
+                open.then(|| dot(colors::ICON_STRONG()))
             };
             if let Some(trailing) = trailing {
                 line.add_child(
@@ -10853,36 +10955,28 @@ pub(super) mod sidebar {
                 .get(*index)
                 .is_some_and(|m| m.lock().is_ok_and(|m| m.is_hovered()))
         });
-        state.card.sync(
+        // Varp: a hovered session badge shows that session's card in the gauges' place.
+        let session_card = panel
+            .session_badge_mouse_states
+            .borrow()
+            .iter()
+            .find(|(_, (mouse_state, _))| mouse_state.lock().is_ok_and(|m| m.is_hovered()))
+            .and_then(|(id, (_, title))| state.sessions.get(id).map(|reading| reading.card(title)));
+        let show_card = hovered.is_some() || session_card.is_some();
+        state.card.sync(session_card.or_else(|| {
             hovered
                 .and_then(|index| rings.get(index))
-                .map(|ring| ring.card()),
-        );
+                .map(|ring| ring.card())
+        }));
         let font = font(app);
-        let usage: Box<dyn Element> = match shown {
+        let item: Box<dyn Element> = match shown {
             Some(index) => {
                 let gauges = usage_gauges(&rings[index], app);
-                let item = match state.mouse_states.get(index) {
+                match state.mouse_states.get(index) {
                     Some(mouse_state) => {
                         Hoverable::new(mouse_state.clone(), move |_| gauges).finish()
                     }
                     None => gauges,
-                };
-                if hovered.is_none() {
-                    item
-                } else {
-                    // The card hangs above the gauges, inside the sidebar.
-                    let mut stack = Stack::new().with_child(item);
-                    stack.add_positioned_overlay_child(
-                        state.card.render(move |frame| limit_card(frame, font)),
-                        OffsetPositioning::offset_from_parent(
-                            vec2f(0., -10. + CARD_RISE),
-                            ParentOffsetBounds::WindowByPosition,
-                            ParentAnchor::TopLeft,
-                            ChildAnchor::BottomLeft,
-                        ),
-                    );
-                    stack.finish()
                 }
             }
             None => {
@@ -10893,6 +10987,22 @@ pub(super) mod sidebar {
                 };
                 usage_placeholder(name, app)
             }
+        };
+        let usage: Box<dyn Element> = if !show_card {
+            item
+        } else {
+            // The card hangs above the gauges, inside the sidebar.
+            let mut stack = Stack::new().with_child(item);
+            stack.add_positioned_overlay_child(
+                state.card.render(move |frame| limit_card(frame, font)),
+                OffsetPositioning::offset_from_parent(
+                    vec2f(0., -10. + CARD_RISE),
+                    ParentOffsetBounds::WindowByPosition,
+                    ParentAnchor::TopLeft,
+                    ChildAnchor::BottomLeft,
+                ),
+            );
+            stack.finish()
         };
         let row = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
@@ -11350,6 +11460,20 @@ pub(super) mod sidebar {
             .with_margin_bottom(10.)
             .finish(),
         );
+        // Varp: a session card lists its details (session, effort, context, cost, time) above
+        // the limit windows; they switch over mid-morph, like the captions.
+        let details = if t >= 0.5 { &to.details } else { &from.details };
+        for (index, (label, value)) in details.iter().enumerate() {
+            let last = index + 1 == details.len();
+            column.add_child(
+                Container::new(head_row(
+                    line(label, 11., muted, Weight::Normal),
+                    line(value, 11., ink, Weight::Normal),
+                ))
+                .with_margin_bottom(if last { 12. } else { 4. })
+                .finish(),
+            );
+        }
         for (index, label) in ["5 hours", "Week"].into_iter().enumerate() {
             let (old, new) = (&from.windows[index], &to.windows[index]);
             // Turning up, the bars fill and the percentages count up from zero.
@@ -11573,25 +11697,40 @@ pub(super) mod sidebar {
         let pane_group = tab.pane_group.as_ref(app);
         let (status, terminal_view_id) = tab_status(tab, &workspace.tmux_agent_terminals, app);
         let title = tab_title(tab, workspace, app).unwrap_or_else(|| "New session".to_owned());
+        let terminal_view = pane_group
+            .visible_pane_ids()
+            .into_iter()
+            .find_map(|pane_id| match pane_group.resolve_pane_type(pane_id, app) {
+                TypedPane::Terminal(terminal_pane) => Some(terminal_pane.terminal_view(app)),
+                _ => None,
+            });
         let path = workspace
             .tmux_tab_paths
             .get(&tab.pane_group.id())
             .map(|path| tilde_path(path))
             .or_else(|| {
-                pane_group
-                    .visible_pane_ids()
-                    .into_iter()
-                    .find_map(|pane_id| {
-                        let TypedPane::Terminal(terminal_pane) =
-                            pane_group.resolve_pane_type(pane_id, app)
-                        else {
-                            return None;
-                        };
-                        let terminal_view = terminal_pane.terminal_view(app);
-                        resolved_terminal_working_directory(terminal_view.as_ref(app), app)
-                    })
+                terminal_view
+                    .as_ref()
+                    .and_then(|view| resolved_terminal_working_directory(view.as_ref(app), app))
             })
             .unwrap_or_default();
+        // Varp: the folder, then the git branch and the session's model (from its status line
+        // reading), in one monospace run.
+        let branch = terminal_view
+            .as_ref()
+            .and_then(|view| view.as_ref(app).current_git_branch(app))
+            .filter(|branch| !branch.trim().is_empty());
+        let model = terminal_view
+            .as_ref()
+            .and_then(|view| CLIAgentSessionsModel::as_ref(app).session(view.id()))
+            .and_then(|session| session.session_context.session_id.as_deref())
+            .and_then(|id| workspace.limit_rings.sessions.get(id))
+            .map(|reading| reading.model.clone());
+        let path = [Some(path).filter(|path| !path.is_empty()), branch, model]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ");
         let time = status_time(status, terminal_view_id, app);
         let state = match (status, time.as_deref()) {
             (RowStatus::Needs, _) => "Needs you".to_owned(),
@@ -11871,6 +12010,7 @@ pub(in crate::workspace::view) mod working_rings {
 /// 3. A status line input without limits (API key, before the first response) becomes a ring of
 ///    dashes: `claude_without_limits_has_no_ring`.
 pub(in crate::workspace::view) mod limit_sources {
+    use std::collections::{HashMap, HashSet};
     use std::path::{Path, PathBuf};
     use std::time::SystemTime;
 
@@ -11884,16 +12024,110 @@ pub(in crate::workspace::view) mod limit_sources {
         home.join(".varp").join("claude-statusline.json")
     }
 
-    /// The status line command Harp sets for Claude Code: it stores the input and prints nothing,
-    /// so the status line stays empty. It writes through a per-process temp file, so a reader
-    /// never sees half a file while several Claude Code sessions update at once.
-    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_COMMAND: &str = r#"mkdir -p "$HOME/.varp" && cat > "$HOME/.varp/claude-statusline.json.$$" && mv -f "$HOME/.varp/claude-statusline.json.$$" "$HOME/.varp/claude-statusline.json""#;
+    /// Varp: the status line command set for Claude Code runs a script ([`CLAUDE_STATUS_LINE_SCRIPT`]
+    /// at [`claude_status_script`]), which stores the input and prints nothing, so the status line
+    /// stays empty.
+    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_COMMAND: &str =
+        r#"sh "$HOME/.varp/claude-statusline.sh""#;
+
+    /// Harp's status line command, and Varp's before the script. Either gives way to the script.
+    pub(in crate::workspace::view) const KNOWN_STATUS_LINE_COMMANDS: [&str; 2] = [
+        r#"mkdir -p "$HOME/.harp" && cat > "$HOME/.harp/claude-statusline.json.$$" && mv -f "$HOME/.harp/claude-statusline.json.$$" "$HOME/.harp/claude-statusline.json""#,
+        r#"mkdir -p "$HOME/.varp" && cat > "$HOME/.varp/claude-statusline.json.$$" && mv -f "$HOME/.varp/claude-statusline.json.$$" "$HOME/.varp/claude-statusline.json""#,
+    ];
+
+    /// The script: one file per session (the sidebar's badges and cards) and the shared file
+    /// (the footer's gauges), each through a per-process temp file, so a reader never sees half
+    /// a file while several sessions update at once. Session files older than a week are
+    /// removed.
+    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_SCRIPT: &str = r#"#!/bin/sh
+# Varp: stores Claude Code's status line input and prints nothing, so the status line stays
+# empty. Varp reads these files for the usage gauges and the sessions' model badges.
+input=$(cat)
+dir="$HOME/.varp"
+mkdir -p "$dir/claude-statusline"
+store() { printf '%s\n' "$input" > "$1.$$" && mv -f "$1.$$" "$1"; }
+store "$dir/claude-statusline.json"
+session=$(printf '%s' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+case "$session" in
+  "" | *[!A-Za-z0-9_-]*) ;;
+  *) store "$dir/claude-statusline/$session.json" ;;
+esac
+find "$dir/claude-statusline" -name '*.json' -mtime +7 -delete 2>/dev/null
+exit 0
+"#;
+
+    /// The marker's content once the script is in place; an older marker (empty) means the
+    /// inline command of Harp's days, to be replaced once.
+    const STATUS_LINE_VERSION: &str = "2";
+
+    pub(in crate::workspace::view) fn claude_status_script(home: &Path) -> PathBuf {
+        home.join(".varp").join("claude-statusline.sh")
+    }
+
+    /// Where the script leaves one file per Claude Code session, named by session id.
+    pub(in crate::workspace::view) fn claude_sessions_dir(home: &Path) -> PathBuf {
+        home.join(".varp").join("claude-statusline")
+    }
 
     /// What was read last, so unchanged files are not parsed again on every refresh.
     #[derive(Default)]
     pub(in crate::workspace::view) struct Cache {
         codex: Option<(PathBuf, SystemTime, Option<Value>)>,
         claude: Option<(SystemTime, Option<Value>)>,
+        /// Varp: per session file, its write time and parsed content.
+        sessions: HashMap<PathBuf, (SystemTime, Option<Value>)>,
+    }
+
+    /// Varp: every session file, keyed by session id, the status line input as written plus
+    /// `_ts`, the file's write time in epoch seconds (the reading's age, for staleness).
+    pub(in crate::workspace::view) fn claude_sessions(
+        home: &Path,
+        cache: &mut Cache,
+        now: f64,
+    ) -> Map<String, Value> {
+        let mut sessions = Map::new();
+        let Ok(entries) = std::fs::read_dir(claude_sessions_dir(home)) else {
+            cache.sessions.clear();
+            return sessions;
+        };
+        let mut seen = HashSet::new();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(id) = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.strip_suffix(".json"))
+                .map(str::to_owned)
+            else {
+                continue;
+            };
+            let Some(modified) = modified(&path) else {
+                continue;
+            };
+            seen.insert(path.clone());
+            let unchanged = cache
+                .sessions
+                .get(&path)
+                .is_some_and(|(seen, _)| *seen == modified);
+            if !unchanged {
+                let value = std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|json| serde_json::from_str::<Value>(&json).ok())
+                    .filter(Value::is_object);
+                cache.sessions.insert(path.clone(), (modified, value));
+            }
+            if let Some((modified, Some(value))) = cache.sessions.get(&path) {
+                let mut value = value.clone();
+                let written = modified
+                    .duration_since(SystemTime::UNIX_EPOCH)
+                    .map_or(now, |since| since.as_secs_f64());
+                value["_ts"] = json!(written);
+                sessions.insert(id, value);
+            }
+        }
+        cache.sessions.retain(|path, _| seen.contains(path));
+        sessions
     }
 
     /// The providers Harp reads itself, keyed like the cache file's entries.
@@ -11926,14 +12160,25 @@ pub(in crate::workspace::view) mod limit_sources {
         home.join(".varp").join("claude-statusline.installed")
     }
 
-    /// Sets Harp's status line in Claude Code's user settings, once, when Claude Code is set up
-    /// and has no status line of its own. A status line the user has, a settings file that does
-    /// not parse, and a missing `~/.claude` are left alone. Inserts the entry as text, so the
-    /// rest of the file keeps its order and formatting.
+    /// Sets Varp's status line in Claude Code's user settings, once per script version, when
+    /// Claude Code is set up: added when there is no status line, put in place of Harp's or of
+    /// Varp's older command. A status line of the user's own, a settings file that does not
+    /// parse, and a missing `~/.claude` are left alone. Edits the file as text, so the rest keeps
+    /// its order and formatting.
     pub(in crate::workspace::view) fn ensure_claude_status_line(home: &Path) {
         let claude = home.join(".claude");
+        if !claude.is_dir() {
+            return;
+        }
+        // The script follows this build (it is rewritten when its content changed), whether or
+        // not the settings still need the command.
+        if !write_status_line_script(home) {
+            return;
+        }
         let marker = status_line_marker(home);
-        if !claude.is_dir() || marker.exists() {
+        let installed = std::fs::read_to_string(&marker)
+            .is_ok_and(|version| version.trim() == STATUS_LINE_VERSION);
+        if installed {
             return;
         }
         let settings = claude.join("settings.json");
@@ -11942,15 +12187,68 @@ pub(in crate::workspace::view) mod limit_sources {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(_) => return,
         };
-        let Some(updated) = with_status_line(current.as_deref()) else {
+        if current
+            .as_deref()
+            .is_some_and(|text| serde_json::from_str::<Value>(text).is_err())
+        {
+            return;
+        }
+        let updated = with_status_line(current.as_deref())
+            .or_else(|| current.as_deref().and_then(replacing_status_line));
+        let mark = || {
+            let _ = std::fs::create_dir_all(home.join(".varp"));
+            let _ = std::fs::write(&marker, STATUS_LINE_VERSION);
+        };
+        let Some(updated) = updated else {
+            // A status line of the user's own stays; the script is there if they want it.
+            mark();
             return;
         };
-        let temp = claude.join("settings.json.harp-tmp");
+        let temp = claude.join("settings.json.varp-tmp");
         if std::fs::write(&temp, updated).is_ok() && std::fs::rename(&temp, &settings).is_ok() {
-            let _ = std::fs::create_dir_all(home.join(".varp"));
-            let _ = std::fs::write(&marker, "");
-            log::info!("Set Claude Code's status line so the limit rings can read Claude's limits");
+            mark();
+            log::info!(
+                "Set Claude Code's status line so the limit rings and session badges can read Claude's numbers"
+            );
         }
+    }
+
+    /// Writes the script (again when its content changed), executable. False when it cannot.
+    fn write_status_line_script(home: &Path) -> bool {
+        let path = claude_status_script(home);
+        if std::fs::read_to_string(&path).is_ok_and(|text| text == CLAUDE_STATUS_LINE_SCRIPT) {
+            return true;
+        }
+        if std::fs::create_dir_all(home.join(".varp")).is_err()
+            || std::fs::write(&path, CLAUDE_STATUS_LINE_SCRIPT).is_err()
+        {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755));
+        }
+        true
+    }
+
+    /// `settings` with Harp's or Varp's older status line command swapped for the script's, as
+    /// text. `None` when the file has no status line, one of the user's own, or the command's
+    /// text cannot be found exactly once.
+    pub(in crate::workspace::view) fn replacing_status_line(settings: &str) -> Option<String> {
+        let parsed: Value = serde_json::from_str(settings).ok()?;
+        let command = parsed.pointer("/statusLine/command")?.as_str()?;
+        if !KNOWN_STATUS_LINE_COMMANDS.contains(&command) {
+            return None;
+        }
+        let from = serde_json::to_string(command).ok()?;
+        let to = serde_json::to_string(CLAUDE_STATUS_LINE_COMMAND).ok()?;
+        if settings.matches(&from).count() != 1 {
+            return None;
+        }
+        let updated = settings.replacen(&from, &to, 1);
+        serde_json::from_str::<Value>(&updated).ok()?;
+        Some(updated)
     }
 
     /// `settings` with Harp's status line added, or `None` when it must stay as it is: it does
@@ -12221,6 +12519,52 @@ pub(in crate::workspace::view) mod limit_sources {
             }
         }
 
+        /// The script as shipped, run by `sh` on a status line input: one file per session, the
+        /// shared file, and nothing printed.
+        #[test]
+        fn the_status_line_script_stores_the_input_per_session() {
+            let home = tempfile::tempdir().unwrap();
+            let script = home.path().join("claude-statusline.sh");
+            std::fs::write(&script, CLAUDE_STATUS_LINE_SCRIPT).unwrap();
+            let input = r#"{"session_id":"abc-123","model":{"display_name":"Fable 5.1"}}"#;
+            let output = std::process::Command::new("sh")
+                .arg(&script)
+                .env("HOME", home.path())
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .and_then(|mut child| {
+                    use std::io::Write as _;
+                    child.stdin.take().unwrap().write_all(input.as_bytes())?;
+                    child.wait_with_output()
+                })
+                .unwrap();
+            assert!(output.status.success() && output.stdout.is_empty());
+            let shared = std::fs::read_to_string(claude_status_file(home.path())).unwrap();
+            assert_eq!(shared.trim(), input);
+            let session =
+                std::fs::read_to_string(claude_sessions_dir(home.path()).join("abc-123.json"))
+                    .unwrap();
+            assert_eq!(session.trim(), input);
+        }
+
+        #[test]
+        fn harps_status_line_gives_way_to_varps_script() {
+            let harp = serde_json::to_string(KNOWN_STATUS_LINE_COMMANDS[0]).unwrap();
+            let settings = format!(
+                "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": {harp}}},\n  \"model\": \"opus\"\n}}\n"
+            );
+            let updated = replacing_status_line(&settings).unwrap();
+            let parsed: Value = serde_json::from_str(&updated).unwrap();
+            assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
+            assert_eq!(parsed["model"], "opus");
+            assert!(updated.contains("\n  \"model\": \"opus\"\n"));
+            // A status line of the user's own is not touched.
+            let own = r#"{"statusLine": {"type": "command", "command": "my-status"}}"#;
+            assert_eq!(replacing_status_line(own), None);
+            assert_eq!(replacing_status_line(r#"{"model": "opus"}"#), None);
+        }
+
         #[test]
         fn a_status_line_of_the_user_and_broken_settings_stay_as_they_are() {
             assert_eq!(
@@ -12273,7 +12617,7 @@ pub(in crate::workspace::view) mod limit_sources {
 /// cache for the session and none is evicted (SVGs count as 0 bytes there); upgrade path: drop ids
 /// no ring uses any more when the set passes a few hundred.
 pub(in crate::workspace::view) mod limit_rings {
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
     use std::path::PathBuf;
     use std::time::SystemTime;
 
@@ -12288,7 +12632,7 @@ pub(in crate::workspace::view) mod limit_rings {
     use super::limit_sources;
     use super::morph::{Mix, Morph, snap};
     use crate::ai::agent_sdk::driver::harness::codex_transcript::codex_sessions_root;
-    use crate::workspace::tab_settings::TabSettings;
+    use crate::workspace::tab_settings::{SessionBadge, TabSettings};
 
     /// The writer is expected to refresh every few minutes; older numbers are not shown.
     const STALE_AFTER_SECS: f64 = 15. * 60.;
@@ -12378,6 +12722,7 @@ pub(in crate::workspace::view) mod limit_rings {
             };
             Card {
                 name: self.name.clone(),
+                details: Vec::new(),
                 windows: [window(self.five_hours, false), window(self.week, true)],
             }
         }
@@ -12539,8 +12884,172 @@ pub(in crate::workspace::view) mod limit_rings {
     #[derive(Clone, Debug, PartialEq)]
     pub(in crate::workspace::view) struct Card {
         pub name: String,
+        /// Varp: a session card's lines (label, value) above the windows; empty for a ring.
+        pub details: Vec<(String, String)>,
         /// The 5 hours, then the week.
         pub windows: [CardWindow; 2],
+    }
+
+    /// Varp: what one Claude Code session's status line input says about it: the model, and
+    /// what the badge and the card show. Parsed from the session's file (`limit_sources::
+    /// claude_sessions`), whose `_ts` is the reading's age.
+    #[derive(Clone, Debug, PartialEq)]
+    pub(in crate::workspace::view) struct SessionReading {
+        pub model: String,
+        pub effort: Option<String>,
+        /// Whole percent of the context window used.
+        pub context_percent: Option<u8>,
+        pub context_size: Option<u64>,
+        pub cost_usd: Option<f64>,
+        pub duration_ms: Option<u64>,
+        pub five_hours: Option<Window>,
+        pub week: Option<Window>,
+        /// Older than 15 minutes: the badge is dimmed and the limits are not shown.
+        pub stale: bool,
+    }
+
+    impl SessionReading {
+        /// `None` without a model name (an input Varp does not know).
+        pub(in crate::workspace::view) fn parse(value: &Value, now: f64) -> Option<Self> {
+            let model = value
+                .pointer("/model/display_name")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|model| !model.is_empty())?
+                .to_owned();
+            let stale = value
+                .get("_ts")
+                .and_then(number)
+                .is_none_or(|ts| now - ts > STALE_AFTER_SECS);
+            let window = |name: &str| {
+                if stale {
+                    return None;
+                }
+                let window = value.pointer(&format!("/rate_limits/{name}"))?;
+                let used = window.get("used_percentage").and_then(number)?;
+                let reset = window
+                    .get("resets_at")
+                    .and_then(number)
+                    .filter(|reset| *reset > now)?;
+                let exact = used.clamp(0., 100.);
+                Some(Window {
+                    used: exact.floor() as u8,
+                    exact,
+                    reset: reset as i64,
+                })
+            };
+            Some(Self {
+                model,
+                effort: value
+                    .pointer("/effort/level")
+                    .and_then(Value::as_str)
+                    .filter(|level| !level.is_empty())
+                    .map(str::to_owned),
+                context_percent: value
+                    .pointer("/context_window/used_percentage")
+                    .and_then(number)
+                    .map(|percent| percent.clamp(0., 100.).floor() as u8),
+                context_size: value
+                    .pointer("/context_window/context_window_size")
+                    .and_then(Value::as_u64),
+                cost_usd: value.pointer("/cost/total_cost_usd").and_then(number),
+                duration_ms: value
+                    .pointer("/cost/total_duration_ms")
+                    .and_then(Value::as_u64),
+                five_hours: window("five_hour"),
+                week: window("seven_day"),
+                stale,
+            })
+        }
+
+        /// The context is 80 % used or more.
+        pub fn hot(&self) -> bool {
+            self.context_percent
+                .is_some_and(|percent| f64::from(percent) >= HOT_PERCENT)
+        }
+
+        /// The badge after the row's title for the setting, `None` when it is off.
+        pub fn badge(&self, setting: SessionBadge) -> Option<String> {
+            let extra = match setting {
+                SessionBadge::Off => return None,
+                SessionBadge::Model => None,
+                SessionBadge::ModelContext => {
+                    self.context_percent.map(|percent| format!("{percent}%"))
+                }
+                SessionBadge::ModelCost => self.cost_usd.map(money),
+            };
+            Some(match extra {
+                Some(extra) => format!("{} · {extra}", self.model),
+                None => self.model.clone(),
+            })
+        }
+
+        /// The footer card for this session: the model as its name, its details, then the
+        /// account's two limit windows as read with this session's last response.
+        pub fn card(&self, title: &str) -> Card {
+            let mut details = vec![("Session".to_owned(), title.to_owned())];
+            if let Some(effort) = &self.effort {
+                let mut effort = effort.clone();
+                if let Some(first) = effort.get_mut(0..1) {
+                    first.make_ascii_uppercase();
+                }
+                details.push(("Effort".to_owned(), effort));
+            }
+            if let Some(percent) = self.context_percent {
+                let size = self
+                    .context_size
+                    .map(|size| format!(" of {}", tokens(size)))
+                    .unwrap_or_default();
+                details.push(("Context".to_owned(), format!("{percent}%{size}")));
+            }
+            if let Some(cost) = self.cost_usd {
+                details.push(("Cost".to_owned(), money(cost)));
+            }
+            if let Some(duration) = self.duration_ms {
+                details.push(("Time".to_owned(), duration_label(duration)));
+            }
+            let window = |window: Option<Window>, week: bool| CardWindow {
+                percent: window.map(|w| f32::from(w.used)),
+                fill: window.map_or(0., |w| f32::from(w.used) / 100.),
+                hot: f32::from(u8::from(window.is_some_and(|w| w.exact >= HOT_PERCENT))),
+                caption: reset_caption(window, week),
+            };
+            Card {
+                name: self.model.clone(),
+                details,
+                windows: [window(self.five_hours, false), window(self.week, true)],
+            }
+        }
+    }
+
+    /// "$16.70", "$123" from a hundred on.
+    fn money(usd: f64) -> String {
+        if usd >= 100. {
+            format!("${usd:.0}")
+        } else {
+            format!("${usd:.2}")
+        }
+    }
+
+    /// "1M", "200K", "999".
+    fn tokens(count: u64) -> String {
+        if count >= 1_000_000 {
+            format!("{}M", count / 1_000_000)
+        } else if count >= 1_000 {
+            format!("{}K", count / 1_000)
+        } else {
+            count.to_string()
+        }
+    }
+
+    /// "3h 29m", "12m".
+    fn duration_label(ms: u64) -> String {
+        let minutes = ms / 60_000;
+        if minutes >= 60 {
+            format!("{}h {:02}m", minutes / 60, minutes % 60)
+        } else {
+            format!("{minutes}m")
+        }
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -12572,6 +13081,7 @@ pub(in crate::workspace::view) mod limit_rings {
         fn mix(&self, to: &Self, t: f32) -> Self {
             Self {
                 name: snap(&self.name, &to.name, t),
+                details: snap(&self.details, &to.details, t),
                 windows: [
                     self.windows[0].mix(&to.windows[0], t),
                     self.windows[1].mix(&to.windows[1], t),
@@ -12587,6 +13097,8 @@ pub(in crate::workspace::view) mod limit_rings {
         json: Option<String>,
         /// `None` hides the footer row (integration off, or no provider to show).
         pub rings: Option<Vec<Ring>>,
+        /// Varp: the Claude Code sessions with a status line file, by session id.
+        pub sessions: HashMap<String, SessionReading>,
         /// One per ring, in ring order.
         pub mouse_states: Vec<MouseStateHandle>,
         /// One card for all rings, so moving between them changes its content, not its place.
@@ -12655,8 +13167,19 @@ pub(in crate::workspace::view) mod limit_rings {
             if self.mouse_states.len() != count {
                 self.mouse_states.resize_with(count, Default::default);
             }
-            let changed = rings != self.rings;
+            // Varp: the sessions' own files, for the rows' badges.
+            let sessions: HashMap<String, SessionReading> = match (enabled(ctx), dirs::home_dir()) {
+                (true, Some(home)) => limit_sources::claude_sessions(&home, &mut self.sources, now)
+                    .iter()
+                    .filter_map(|(id, value)| {
+                        SessionReading::parse(value, now).map(|reading| (id.clone(), reading))
+                    })
+                    .collect(),
+                _ => HashMap::new(),
+            };
+            let changed = rings != self.rings || sessions != self.sessions;
             self.rings = rings;
+            self.sessions = sessions;
             changed
         }
     }
@@ -12699,6 +13222,58 @@ pub(in crate::workspace::view) mod limit_rings {
             assert_eq!(claude.mix(&codex, 0.4).windows[1].percent, None);
             assert_eq!(half.windows[1].percent, Some(57.));
             assert_eq!(claude.mix(&codex, 1.), codex);
+        }
+
+        #[test]
+        fn a_session_reading_makes_a_badge_and_a_card() {
+            let json = format!(
+                r#"{{"session_id":"s","model":{{"id":"claude-fable-5-1","display_name":"Fable 5.1"}},"effort":{{"level":"high"}},"cost":{{"total_cost_usd":16.698,"total_duration_ms":12547279}},"context_window":{{"context_window_size":1000000,"used_percentage":25}},"rate_limits":{{"five_hour":{{"used_percentage":34,"resets_at":{soon}}},"seven_day":{{"used_percentage":40,"resets_at":{soon}}}}},"_ts":{fresh}}}"#,
+                soon = NOW + 3600.,
+                fresh = NOW - 60.,
+            );
+            let reading =
+                SessionReading::parse(&serde_json::from_str(&json).unwrap(), NOW).unwrap();
+            assert_eq!(
+                reading.badge(SessionBadge::ModelContext).as_deref(),
+                Some("Fable 5.1 · 25%")
+            );
+            assert_eq!(
+                reading.badge(SessionBadge::ModelCost).as_deref(),
+                Some("Fable 5.1 · $16.70")
+            );
+            assert_eq!(
+                reading.badge(SessionBadge::Model).as_deref(),
+                Some("Fable 5.1")
+            );
+            assert_eq!(reading.badge(SessionBadge::Off), None);
+            assert!(!reading.hot() && !reading.stale);
+            let card = reading.card("varp");
+            assert_eq!(card.name, "Fable 5.1");
+            assert_eq!(card.details[0], ("Session".to_owned(), "varp".to_owned()));
+            assert_eq!(card.details[1], ("Effort".to_owned(), "High".to_owned()));
+            assert_eq!(
+                card.details[2],
+                ("Context".to_owned(), "25% of 1M".to_owned())
+            );
+            assert_eq!(card.details[3], ("Cost".to_owned(), "$16.70".to_owned()));
+            assert_eq!(card.details[4], ("Time".to_owned(), "3h 29m".to_owned()));
+            assert_eq!(card.windows[0].percent, Some(34.));
+            // Sixteen minutes old: dimmed, and the limits are no longer shown.
+            let old = json.replace(
+                &format!("\"_ts\":{}", NOW - 60.),
+                &format!("\"_ts\":{}", NOW - 16. * 60.),
+            );
+            let old = SessionReading::parse(&serde_json::from_str(&old).unwrap(), NOW).unwrap();
+            assert!(old.stale && old.five_hours.is_none());
+            assert_eq!(
+                old.badge(SessionBadge::ModelContext).as_deref(),
+                Some("Fable 5.1 · 25%")
+            );
+            // No model name: not a reading.
+            assert_eq!(
+                SessionReading::parse(&serde_json::json!({"_ts": NOW}), NOW),
+                None
+            );
         }
 
         #[test]
