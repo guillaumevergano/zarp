@@ -71,25 +71,39 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
 
 1. **Projets favoris dans le panneau latéral** (fait) : section « Projects » en tête du panneau,
    réglage `appearance.vertical_tabs.favourite_projects` : par projet nom, dossier, `emoji`,
-   `dev_command`, `apps` (sous-dossiers avec les mêmes champs, un seul niveau) et `collapsed`.
+   `dev_url`, `apps` (sous-dossiers avec les mêmes champs, un seul niveau) et `collapsed`.
    Le « + » de l'en-tête ouvre le sélecteur de dossier et, le dossier ajouté, la fenêtre
-   « Edit project » (nom, emoji, commande de dev ; Tab passe d'un champ à l'autre,
+   « Edit project » (nom, emoji, adresse locale ; Tab passe d'un champ à l'autre,
    `project_edit_modal.rs`). Clic sur un projet = onglet dans le dossier (même chemin que
-   « Open Recent ») ; clic sur une app = onglet + `claude`. Chevron pour replier les apps ;
-   emoji devant le nom à la place de l'icône dossier ; chips au survol (worktree, serveur de dev)
-   et menu clic droit : « Open in a new tab », « Open with Claude », « New worktree with Claude »
-   (fenêtre « New worktree » de Warp, worktree sous `~/.varp/worktrees/<repo>/<branche>`, puis
-   `claude` enfilé après `cd`, drapeau `pending_worktree_claude`), « Start dev server » (onglet
-   `PaneTemplate` avec la commande), « Add app… » (projets seulement), « Edit project/app… »,
-   « Remove ». « Add to projects » dans le menu clic droit d'un onglet du panneau
-   (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans `action.rs`,
-   `render_framed_projects_section` et `sidebar::project_row` dans `vertical_tabs.rs`, handlers
-   `favourite_project*` dans `view.rs`.
-2. **Modèle et crédits par session.** Afficher le modèle LLM de chaque session d'agent et les
-   crédits / limites restants, en s'appuyant sur les anneaux de limites existants de HARP
-   (module `limit_rings` dans `app/src/workspace/view/vertical_tabs.rs`, qui lit `~/.varp/claude-statusline.json` et les
-   logs de session Codex). Souhait exprimé : pouvoir connecter un compte Claude pour lire les
-   limites directement, et choisir dans les réglages quelle limite s'affiche.
+   « Open Recent ») ; clic sur une app = onglet + Claude (`integrations.claude_command`,
+   `claude --dangerously-skip-permissions` par défaut, aussi pour « Open with Claude » et les
+   worktrees). Chevron pour replier les apps ; emoji devant le nom à la place de l'icône dossier ;
+   chips au survol : worktree, et ▶ qui ouvre `dev_url` dans le navigateur par défaut, sans lancer
+   aucune commande (sans adresse : la fenêtre d'édition). Décision du 2026-10-28 : Varp ne lance
+   pas les serveurs de dev, l'utilisateur les démarre lui-même (via Claude dans chaque projet) ;
+   l'ancien champ `dev_command` est lu puis ignoré. Menu clic droit : « Open in a new tab »,
+   « Open with Claude », « New worktree with Claude » (fenêtre « New worktree » de Warp, worktree
+   sous `~/.varp/worktrees/<repo>/<branche>`, puis la commande Claude enfilée après `cd`, drapeau
+   `pending_worktree_claude`), « Open <adresse> », « Add app… » (projets seulement),
+   « Edit project/app… », « Remove ». « Add to projects » dans le menu clic droit d'un onglet du
+   panneau (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans
+   `action.rs`, `render_framed_projects_section` et `sidebar::project_row` dans `vertical_tabs.rs`,
+   handlers `favourite_project*` dans `view.rs`.
+2. **Modèle et crédits par session** (fait, Claude Code seulement) : la ligne de statut de
+   Claude Code est le script `~/.varp/claude-statusline.sh` (`CLAUDE_STATUS_LINE_SCRIPT` dans
+   `limit_sources`, `vertical_tabs.rs`), posé par Varp qui remplace la commande absente, celle de
+   Harp ou l'ancienne de Varp (jamais une ligne de statut personnelle ; marqueur
+   `~/.varp/claude-statusline.installed` = version). Il écrit `~/.varp/claude-statusline/<session_id>.json`
+   et le fichier partagé de Varp (plus rien pour Harp : l'utilisateur n'utilise que Varp). `limit_rings::State::sessions`
+   lit les fichiers par session (`SessionReading` : modèle, effort, contexte, coût, durée,
+   limites ; périmé après 15 min). Badge après le titre des sessions Claude (lien par le
+   `session_id` du plugin de hooks) selon `appearance.vertical_tabs.session_badge`
+   (`model_context` par défaut, `model`, `model_cost`, `off`) ; contexte ≥ 80 % en rose. Le survol
+   du badge ouvre la carte du pied du panneau avec les détails de la session (`Card::details`).
+   L'en-tête de la carte du terminal (`sidebar::card_info`) montre nom, « dossier · branche ·
+   modèle » en monospace, et l'état.
+   Codex : pas de badge (choix de l'utilisateur). Pas d'API publique pour l'usage d'un abonnement
+   Claude : la ligne de statut reste la seule source, décision prise le 2026-10-27.
 3. **Coffre à clés d'environnement.** Variables d'environnement secrètes stockées dans le
    Trousseau macOS (Keychain), jamais en clair sur disque ni dans les réglages.
 4. **Livraison locale** (fait) : `./script/install_local` compile Varp en release (signature

@@ -1,5 +1,5 @@
-//! Varp: the modal that edits a favourite project or one of its apps: name, emoji and dev
-//! server command. Tab moves between the fields, Enter saves, Escape cancels.
+//! Varp: the modal that edits a favourite project or one of its apps: name, emoji and the
+//! address of its local site. Tab moves between the fields, Enter saves, Escape cancels.
 
 use warp_editor::editor::NavigationKey;
 use warpui::elements::{
@@ -25,7 +25,7 @@ const FIELD_GAP: f32 = 14.;
 pub struct ProjectEditModal {
     name_editor: ViewHandle<EditorView>,
     emoji_editor: ViewHandle<EditorView>,
-    command_editor: ViewHandle<EditorView>,
+    url_editor: ViewHandle<EditorView>,
     folder: String,
     cancel_button_mouse_state: MouseStateHandle,
     submit_button_mouse_state: MouseStateHandle,
@@ -43,7 +43,7 @@ pub enum ProjectEditModalEvent {
     Submit {
         name: String,
         emoji: String,
-        command: String,
+        url: String,
     },
 }
 
@@ -51,11 +51,11 @@ impl ProjectEditModal {
     pub fn new(ctx: &mut ViewContext<Self>) -> Self {
         let name_editor = Self::add_editor("Project name", ctx);
         let emoji_editor = Self::add_editor("🎮  (⌃⌘Space opens the emoji picker)", ctx);
-        let command_editor = Self::add_editor("npm run dev", ctx);
+        let url_editor = Self::add_editor("http://localhost:5173", ctx);
         Self {
             name_editor,
             emoji_editor,
-            command_editor,
+            url_editor,
             folder: String::new(),
             cancel_button_mouse_state: Default::default(),
             submit_button_mouse_state: Default::default(),
@@ -92,7 +92,7 @@ impl ProjectEditModal {
         self.folder = entry.path.clone();
         Self::fill(&self.name_editor, Some(&entry.name), ctx);
         Self::fill(&self.emoji_editor, entry.emoji(), ctx);
-        Self::fill(&self.command_editor, entry.dev_command(), ctx);
+        Self::fill(&self.url_editor, entry.dev_url(), ctx);
         ctx.focus(&self.name_editor);
         ctx.notify();
     }
@@ -118,26 +118,22 @@ impl ProjectEditModal {
         [
             self.name_editor.clone(),
             self.emoji_editor.clone(),
-            self.command_editor.clone(),
+            self.url_editor.clone(),
         ]
     }
 
     fn submit(&mut self, ctx: &mut ViewContext<Self>) {
         let name = self.name_editor.as_ref(ctx).buffer_text(ctx);
         let emoji = self.emoji_editor.as_ref(ctx).buffer_text(ctx);
-        let command = self.command_editor.as_ref(ctx).buffer_text(ctx);
-        ctx.emit(ProjectEditModalEvent::Submit {
-            name,
-            emoji,
-            command,
-        });
+        let url = self.url_editor.as_ref(ctx).buffer_text(ctx);
+        ctx.emit(ProjectEditModalEvent::Submit { name, emoji, url });
     }
 
     fn cancel(&mut self, ctx: &mut ViewContext<Self>) {
         ctx.emit(ProjectEditModalEvent::Close);
     }
 
-    /// Tab and Shift-Tab cycle through the three fields.
+    /// Tab and Shift-Tab cycle through the fields.
     fn focus_neighbour(
         &self,
         source: &ViewHandle<EditorView>,
@@ -268,8 +264,8 @@ impl View for ProjectEditModal {
             .with_child(self.field("Name", &self.name_editor, app))
             .with_child(self.field("Emoji (optional)", &self.emoji_editor, app))
             .with_child(self.field(
-                "Dev server command (optional, run in a new tab in the folder)",
-                &self.command_editor,
+                "Local URL (optional, opened in your browser by ▶)",
+                &self.url_editor,
                 app,
             ))
             .with_child(Container::new(buttons_row).with_margin_top(10.).finish())

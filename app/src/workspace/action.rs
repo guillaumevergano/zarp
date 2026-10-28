@@ -896,10 +896,6 @@ pub enum WorkspaceAction {
     OpenFavouriteProjectWorktree {
         target: ProjectRef,
     },
-    /// Run the project's dev server command in a new tab (or ask for the command).
-    RunFavouriteProjectDevCommand {
-        target: ProjectRef,
-    },
     /// The project's right-click menu at `position`.
     OpenFavouriteProjectMenu {
         target: ProjectRef,
@@ -921,6 +917,10 @@ pub enum WorkspaceAction {
     /// Fold or unfold the project's apps.
     ToggleFavouriteProjectCollapsed {
         index: usize,
+    },
+    /// Open the project's local site (`dev_url`) in the default browser, or ask for it.
+    OpenFavouriteProjectUrl {
+        target: ProjectRef,
     },
     /// Add the folder the tab's shell is in to the projects ("Add to projects" in the tab menu).
     AddTabFolderToProjects {
@@ -1084,10 +1084,10 @@ impl WorkspaceAction {
             | AddDefaultTab
             | OpenFavouriteProject { .. }
             | OpenFavouriteProjectWithClaude { .. }
-            | RunFavouriteProjectDevCommand { .. }
             | RemoveFavouriteProject { .. }
             | AddTabFolderToProjects { .. }
             | ToggleFavouriteProjectCollapsed { .. }
+            | OpenFavouriteProjectUrl { .. }
             | AddTerminalTab { .. }
             | AddTabWithShell { .. }
             | AddGetStartedTab
