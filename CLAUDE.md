@@ -110,6 +110,11 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    ad hoc) et le copie dans `/Applications/Varp.app` (`--skip-build`, `--no-open`,
    `VARP_INSTALL_DIR`). Choix de l'utilisateur : pas de DMG ni de notarisation tant qu'il n'y a
    pas de certificat Developer ID ; `script/release_macos` reste là pour ce jour-là.
+   Signature : `script/macos/run` (donc aussi `install_local`) signe avec `VARP_SIGN_IDENTITY`,
+   sinon un certificat « Apple Development », sinon le certificat auto-signé « Varp Dev » du
+   Trousseau de session (créé le 2026-10-28, non approuvé, ce dont `codesign` n'a pas besoin),
+   sinon ad hoc. Une identité stable évite que macOS redemande ses autorisations (« accéder aux
+   données d'autres apps », Trousseau) à chaque compilation.
 
 ## Règles de travail
 
