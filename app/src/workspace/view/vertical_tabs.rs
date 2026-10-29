@@ -11684,9 +11684,10 @@ pub(super) mod sidebar {
         }
     }
 
-    /// The session bar at the top left of the terminal: folder, branch, model, usage, state and
-    /// time, each a segment shown only when it has a value. Its colours come from the terminal's
-    /// theme, since it sits on the card rather than on the sidebar's palette.
+    /// The session bar in the card header: folder, branch, model, usage, state and time, each a
+    /// segment shown only when it has a value, divided by thin lines the band's full height. Its
+    /// colours come from the terminal's theme, since it sits on the card rather than on the
+    /// sidebar's palette.
     fn session_bar(info: CardInfo, app: &AppContext) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
         let ink = appearance.theme().foreground().into_solid();
@@ -11768,13 +11769,10 @@ pub(super) mod sidebar {
                 false,
             ));
         }
-        if segments.is_empty() {
-            return Empty::new().finish();
-        }
         let mut bar = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
         for (index, (child, shrinks)) in segments.into_iter().enumerate() {
             let mut cell = Container::new(Align::new(child).left().finish())
-                .with_padding(Padding::uniform(0.).with_left(10.).with_right(10.));
+                .with_padding(Padding::uniform(0.).with_left(12.).with_right(12.));
             if index > 0 {
                 cell = cell.with_border(
                     Border::new(0.5)
@@ -11789,50 +11787,45 @@ pub(super) mod sidebar {
                 cell
             });
         }
-        ConstrainedBox::new(
-            Container::new(bar.finish())
-                .with_background_color(scale_alpha(ink, 0.07))
-                .with_border(Border::all(0.5).with_border_color(edge))
-                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(9.)))
-                .with_drop_shadow(css_shadow(ColorU::new(0, 0, 0, 64), 1., 6.))
-                .finish(),
-        )
-        .with_height(BAR_HEIGHT)
-        .finish()
+        bar.finish()
     }
 
-    const BAR_HEIGHT: f32 = 28.;
-
-    /// The card's 40 px header: the session bar at the top left. With the sidebar closed,
+    /// The card's 40 px header: a band across the top of the card, darker than the terminal's
+    /// violet, which starts under it. It carries the session bar; with the sidebar closed,
     /// `buttons` (sidebar toggle with the "needs you" count, plus) lead it.
     pub(in crate::workspace::view) fn card_header(
         info: Option<CardInfo>,
         buttons: Option<Box<dyn Element>>,
         app: &AppContext,
     ) -> Box<dyn Element> {
+        let ink = Appearance::as_ref(app).theme().foreground().into_solid();
         let mut row = Flex::row()
-            .with_cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_spacing(10.);
-        // Closed: the buttons sit right of the traffic lights and the bar follows them.
+            .with_main_axis_size(MainAxisSize::Max)
+            .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
+        // Closed: the buttons sit right of the traffic lights and the bar follows them. Open: the
+        // first segment's text lines up with the terminal's (22 px in, its cell padding is 12).
         let pad_left = if let Some(buttons) = buttons {
-            row.add_child(Container::new(buttons).with_margin_right(4.).finish());
+            row.add_child(Align::new(buttons).finish());
             CARD_HEADER_PAD_CLOSED
         } else {
-            CARD_HEADER_PAD_OPEN
+            CARD_HEADER_PAD_OPEN - 12.
         };
         if let Some(info) = info {
             row.add_child(Shrinkable::new(1., session_bar(info, app)).finish());
         }
-        let row = Flex::row()
-            .with_main_axis_size(MainAxisSize::Max)
-            .with_cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_child(Shrinkable::new(1., row.finish()).finish());
         ConstrainedBox::new(
             Container::new(row.finish())
                 .with_padding(
                     Padding::uniform(0.)
                         .with_left(pad_left)
-                        .with_right(CARD_HEADER_PAD_OPEN),
+                        .with_right(CARD_HEADER_PAD_OPEN - 12.),
+                )
+                .with_background_color(ColorU::new(0, 0, 0, 64))
+                .with_corner_radius(CornerRadius::with_top(Radius::Pixels(PANEL_RADIUS)))
+                .with_border(
+                    Border::new(0.5)
+                        .with_sides(false, false, true, false)
+                        .with_border_color(scale_alpha(ink, 0.16)),
                 )
                 .finish(),
         )
