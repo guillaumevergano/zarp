@@ -454,7 +454,6 @@ fn render_pane_row_element(
         group_badge: _,
         row_close,
         sidebar_surface,
-        session_badge: _,
     } = props;
     let is_selected = is_active_tab && is_focused;
     let show_pin = FeatureFlag::PinnedTabs.is_enabled() && is_pinned && !container_is_hovered;
@@ -978,9 +977,6 @@ struct PaneProps<'a> {
     row_close: Option<(usize, MouseStateHandle)>,
     /// Set for rows of the framed sidebar: the surface the row paints itself.
     sidebar_surface: Option<sidebar::RowSurface>,
-    /// Varp: the model badge after the title, for a Claude Code session with a status line
-    /// reading (`appearance.vertical_tabs.session_badge`).
-    session_badge: Option<sidebar::SessionBadgeProps>,
 }
 
 struct PaneRowState {
@@ -2984,16 +2980,6 @@ fn render_tab_group_internal(
                     pane_props.hosts_tmux_agent = workspace
                         .tmux_agent_terminals
                         .contains(&terminal_pane.terminal_view(app).id());
-                    if framed {
-                        let title = pane_props.displayed_title().to_owned();
-                        pane_props.session_badge = sidebar::session_badge_props(
-                            terminal_pane.terminal_view(app).id(),
-                            title,
-                            workspace,
-                            state,
-                            app,
-                        );
-                    }
                 }
                 if stack_panes_flush {
                     pane_props.stack_position = PaneRowStackPosition::Flush {
@@ -5162,7 +5148,6 @@ impl<'a> PaneProps<'a> {
             group_badge: None,
             row_close: None,
             sidebar_surface: None,
-            session_badge: None,
         })
     }
 
@@ -9255,7 +9240,8 @@ pub(super) mod sidebar {
     pub(in crate::workspace::view) const CARD_HEADER_HEIGHT: f32 = 40.;
     /// The card header's text starts here, clear of the traffic lights, when the sidebar is closed.
     pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 = 92.;
-    pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 32.;
+    /// Varp: level with the terminal's text (6 px card padding + its own 16), on both sides.
+    pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 22.;
 
     const fn rgb(hex: u32) -> ColorU {
         ColorU {
@@ -10027,102 +10013,16 @@ pub(super) mod sidebar {
         .finish()
     }
 
-    /// A row's line: the title, then the time, then the 16 px icon slot. Shared by the row and the
-    /// lifted copy that follows the pointer while it is dragged, so both put the text in one place.
-    fn row_line(
-        title: Box<dyn Element>,
-        time: Option<Box<dyn Element>>,
-        icon_slot: Box<dyn Element>,
-    ) -> Box<dyn Element> {
-        let mut row = Flex::row()
+    /// A row's line: the title, then the 16 px icon slot. Varp: no time (the card header's bar
+    /// shows it for the active session). Shared by the row and the lifted copy that follows the
+    /// pointer while it is dragged, so both put the text in one place.
+    fn row_line(title: Box<dyn Element>, icon_slot: Box<dyn Element>) -> Box<dyn Element> {
+        Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_spacing(8.)
-            .with_child(Expanded::new(1., title).finish());
-        if let Some(time) = time {
-            row.add_child(time);
-        }
-        row.add_child(icon_slot);
-        row.finish()
-    }
-
-    /// Varp: the model badge after a session row's title.
-    pub(in crate::workspace::view) struct SessionBadgeProps {
-        pub text: String,
-        /// The context is 80 % used or more: the badge takes the "needs you" colour.
-        pub hot: bool,
-        /// The reading is older than 15 minutes: the badge is dimmed.
-        pub stale: bool,
-        pub mouse_state: MouseStateHandle,
-    }
-
-    /// The badge for the Claude Code session in `terminal_view_id`, when the session is known
-    /// (the hooks plugin gave its id) and its status line file was read. Remembers the row's
-    /// title with the badge's hover state, so the footer card can name the session.
-    pub(in crate::workspace::view) fn session_badge_props(
-        terminal_view_id: EntityId,
-        title: String,
-        workspace: &Workspace,
-        state: &super::VerticalTabsPanelState,
-        app: &AppContext,
-    ) -> Option<SessionBadgeProps> {
-        use crate::workspace::tab_settings::TabSettings;
-        use settings::Setting as _;
-        let setting = *TabSettings::as_ref(app).session_badge.value();
-        let session = CLIAgentSessionsModel::as_ref(app).session(terminal_view_id)?;
-        if !matches!(session.agent, crate::terminal::CLIAgent::Claude) {
-            return None;
-        }
-        let id = session.session_context.session_id.clone()?;
-        let reading = workspace.limit_rings.sessions.get(&id)?;
-        let text = reading.badge(setting)?;
-        let mut states = state.session_badge_mouse_states.borrow_mut();
-        let (mouse_state, remembered) = states.entry(id).or_default();
-        *remembered = title;
-        Some(SessionBadgeProps {
-            text,
-            hot: reading.hot(),
-            stale: reading.stale,
-            mouse_state: mouse_state.clone(),
-        })
-    }
-
-    /// The title, then the session's model badge in the group badge's shape ("varp [Fable 5.1 ·
-    /// 25%]"). Hovering the badge opens the footer card with the session's numbers.
-    fn with_session_badge(
-        title: Box<dyn Element>,
-        badge: &SessionBadgeProps,
-        fade: f32,
-        app: &AppContext,
-    ) -> Box<dyn Element> {
-        let alpha = if badge.stale { fade * 0.55 } else { fade };
-        let (color, weight) = if badge.hot {
-            (colors::NEEDS_TEXT(), Weight::Semibold)
-        } else {
-            (colors::SUB(), Weight::Normal)
-        };
-        let chip = Container::new(
-            text(
-                badge.text.clone(),
-                10.,
-                scale_alpha(color, alpha),
-                weight,
-                app,
-            )
-            .finish(),
-        )
-        .with_padding(Padding::uniform(1.).with_left(4.).with_right(4.))
-        .with_background_color(scale_alpha(colors::HOVER(), alpha))
-        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.)))
-        .finish();
-        let chip = Hoverable::new(badge.mouse_state.clone(), move |_| chip).finish();
-        let chip = ConstrainedBox::new(chip).with_max_width(150.).finish();
-        Flex::row()
-            .with_main_axis_size(MainAxisSize::Min)
-            .with_cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_spacing(6.)
-            .with_child(Shrinkable::new(1., title).finish())
-            .with_child(chip)
+            .with_child(Expanded::new(1., title).finish())
+            .with_child(icon_slot)
             .finish()
     }
 
@@ -10175,10 +10075,6 @@ pub(super) mod sidebar {
             .finish()
     }
 
-    fn row_time_text(time: String, color: ColorU, app: &AppContext) -> Box<dyn Element> {
-        text(time, 11.5, color, Weight::Normal, app).finish()
-    }
-
     /// Debug switch: with `WARPOSS_STATUS_TRACE` set at launch, logs each sidebar row's shown
     /// status (`[status-check] title=… status=… unread=… bg=… time=…`, `bg` the background-shell
     /// dot) whenever it changes, so an
@@ -10216,7 +10112,7 @@ pub(super) mod sidebar {
         });
     }
 
-    /// Everything inside a sidebar row: title, time, then the status icon (the X in its place
+    /// Everything inside a sidebar row: title, then the status icon (the X in its place
     /// while hovered). Renaming swaps all of it for the name field; a dragged row's original stays
     /// as a faded placeholder.
     pub(super) fn row_content(
@@ -10259,11 +10155,6 @@ pub(super) mod sidebar {
         if let Some(group) = props.group_badge.clone() {
             title = with_group_badge(title, group, fade, app);
         }
-        if let Some(badge) = props.session_badge.as_ref() {
-            title = with_session_badge(title, badge, fade, app);
-        }
-        let time =
-            time_string.map(|time| row_time_text(time, scale_alpha(colors::SUB(), fade), app));
 
         let hovered = props
             .mouse_state
@@ -10296,14 +10187,14 @@ pub(super) mod sidebar {
                 }
             }
         };
-        row_line(title, time, icon_slot)
+        row_line(title, icon_slot)
     }
 
     /// The lifted row that follows the pointer while a row is dragged: a full copy of the row at
     /// its size, so the drag offset maps 1:1 and the text stays where it was under the pointer.
     pub(super) fn drag_preview(
         title: String,
-        (status, terminal_view_id): (RowStatus, Option<EntityId>),
+        (status, _): (RowStatus, Option<EntityId>),
         unread: bool,
         app: &AppContext,
     ) -> Box<dyn Element> {
@@ -10314,8 +10205,6 @@ pub(super) mod sidebar {
         };
         let line = row_line(
             row_title_text(title, ink, unread, app),
-            status_time(status, terminal_view_id, app)
-                .map(|time| row_time_text(time, colors::SUB(), app)),
             status_icon(status, unread, None),
         );
         ConstrainedBox::new(
@@ -11671,11 +11560,29 @@ pub(super) mod sidebar {
             .map(|title| strip_group_prefix(&title, group.as_deref()).to_owned())
     }
 
-    /// What the card header says about the active session.
+    /// What the card header's bar says about the active session.
     pub(in crate::workspace::view) struct CardInfo {
-        pub title: String,
         pub path: String,
+        pub branch: Option<String>,
+        pub model: Option<CardModel>,
+        pub status: RowStatus,
+        /// "Working", "Needs you", "Done", "Inactive"; empty for a plain shell.
         pub state: String,
+        /// How long the session has been in that state ("12m", "now").
+        pub time: Option<String>,
+    }
+
+    /// A Claude Code session's model and usage, from its status line reading.
+    pub(in crate::workspace::view) struct CardModel {
+        pub name: String,
+        /// "25% · $16.70", per `appearance.vertical_tabs.session_badge`.
+        pub usage: Option<String>,
+        /// The context is 80 % used or more.
+        pub hot: bool,
+        /// The reading is older than 15 minutes.
+        pub stale: bool,
+        /// Hovering the model opens the footer card with the session's details.
+        pub mouse_state: MouseStateHandle,
     }
 
     /// "~/Developer/x" for paths under the home folder.
@@ -11693,6 +11600,8 @@ pub(super) mod sidebar {
         workspace: &Workspace,
         app: &AppContext,
     ) -> Option<CardInfo> {
+        use crate::workspace::tab_settings::{SessionBadge, TabSettings};
+        use settings::Setting as _;
         let tab = workspace.tabs.get(workspace.active_tab_index)?;
         let pane_group = tab.pane_group.as_ref(app);
         let (status, terminal_view_id) = tab_status(tab, &workspace.tmux_agent_terminals, app);
@@ -11714,87 +11623,216 @@ pub(super) mod sidebar {
                     .and_then(|view| resolved_terminal_working_directory(view.as_ref(app), app))
             })
             .unwrap_or_default();
-        // Varp: the folder, then the git branch and the session's model (from its status line
-        // reading), in one monospace run.
         let branch = terminal_view
             .as_ref()
             .and_then(|view| view.as_ref(app).current_git_branch(app))
             .filter(|branch| !branch.trim().is_empty());
+        // Claude Code only (Codex has no status line reading). The hover state remembers the
+        // session's name for the footer card.
+        let setting = *TabSettings::as_ref(app).session_badge.value();
         let model = terminal_view
             .as_ref()
             .and_then(|view| CLIAgentSessionsModel::as_ref(app).session(view.id()))
-            .and_then(|session| session.session_context.session_id.as_deref())
-            .and_then(|id| workspace.limit_rings.sessions.get(id))
-            .map(|reading| reading.model.clone());
-        let path = [Some(path).filter(|path| !path.is_empty()), branch, model]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ");
-        let time = status_time(status, terminal_view_id, app);
-        let state = match (status, time.as_deref()) {
-            (RowStatus::Needs, _) => "Needs you".to_owned(),
-            (RowStatus::Working, None | Some("now")) => "Working".to_owned(),
-            (RowStatus::Working, Some(time)) => format!("Working · {time}"),
-            (RowStatus::Done, None) => "Done".to_owned(),
-            (RowStatus::Done, Some("now")) => "Done · just now".to_owned(),
-            (RowStatus::Done, Some(time)) => format!("Done · {time} ago"),
-            (RowStatus::Idle, None) => "Inactive".to_owned(),
-            (RowStatus::Idle, Some(time)) => format!("Inactive · {time}"),
-            (RowStatus::Shell | RowStatus::Pending, _) => String::new(),
-        };
-        Some(CardInfo { title, path, state })
+            .filter(|session| matches!(session.agent, crate::terminal::CLIAgent::Claude))
+            .and_then(|session| session.session_context.session_id.clone())
+            .filter(|_| !matches!(setting, SessionBadge::Off))
+            .and_then(|id| {
+                let reading = workspace.limit_rings.sessions.get(&id)?;
+                let mut states = workspace
+                    .vertical_tabs_panel
+                    .session_badge_mouse_states
+                    .borrow_mut();
+                let (mouse_state, remembered) = states.entry(id).or_default();
+                *remembered = title;
+                Some(CardModel {
+                    name: reading.model.clone(),
+                    usage: reading.usage(setting),
+                    hot: reading.hot(),
+                    stale: reading.stale,
+                    mouse_state: mouse_state.clone(),
+                })
+            });
+        let state = match status {
+            RowStatus::Needs => "Needs you",
+            RowStatus::Working => "Working",
+            RowStatus::Done => "Done",
+            RowStatus::Idle => "Inactive",
+            RowStatus::Shell | RowStatus::Pending => "",
+        }
+        .to_owned();
+        let time = status_time(status, terminal_view_id, app).filter(|_| !state.is_empty());
+        Some(CardInfo {
+            path,
+            branch,
+            model,
+            status,
+            state,
+            time,
+        })
     }
 
-    /// The card's 40 px header: name and folder on the left, state on the right. With the sidebar
-    /// closed, `buttons` (sidebar toggle with the "needs you" count, plus) lead it.
+    const BAR_TEXT_SIZE: f32 = 12.;
+    const BAR_ICON_SIZE: f32 = 13.;
+
+    /// The state's dot in the bar, drawn on the terminal's violet.
+    fn bar_state_color(status: RowStatus, sub: ColorU) -> ColorU {
+        match status {
+            RowStatus::Needs => colors::NEEDS_DOT(),
+            RowStatus::Working => rgb(0xb59cff),
+            RowStatus::Done => rgb(0x3fbf8a),
+            _ => sub,
+        }
+    }
+
+    /// The session bar at the top left of the terminal: folder, branch, model, usage, state and
+    /// time, each a segment shown only when it has a value. Its colours come from the terminal's
+    /// theme, since it sits on the card rather than on the sidebar's palette.
+    fn session_bar(info: CardInfo, app: &AppContext) -> Box<dyn Element> {
+        let appearance = Appearance::as_ref(app);
+        let ink = appearance.theme().foreground().into_solid();
+        let sub = scale_alpha(ink, 0.62);
+        let edge = scale_alpha(ink, 0.16);
+        let mono = appearance.monospace_font_family();
+        let label = |text: String, color: ColorU, clip: ClipConfig| -> Box<dyn Element> {
+            Text::new_inline(text, mono, BAR_TEXT_SIZE)
+                .with_clip(clip)
+                .with_color(color)
+                .finish()
+        };
+        let segment = |lead: Option<Box<dyn Element>>, text: Box<dyn Element>| {
+            let mut row = Flex::row()
+                .with_cross_axis_alignment(CrossAxisAlignment::Center)
+                .with_spacing(6.);
+            if let Some(lead) = lead {
+                row.add_child(lead);
+            }
+            row.add_child(Shrinkable::new(1., text).finish());
+            row.finish()
+        };
+        let mut segments: Vec<(Box<dyn Element>, bool)> = Vec::new();
+        if !info.path.is_empty() {
+            segments.push((
+                segment(
+                    Some(glyph(WarpIcon::Folder, sub, BAR_ICON_SIZE)),
+                    label(info.path, ink, ClipConfig::start()),
+                ),
+                true,
+            ));
+        }
+        if let Some(branch) = info.branch {
+            segments.push((
+                segment(
+                    Some(glyph(WarpIcon::GitBranch, sub, BAR_ICON_SIZE)),
+                    label(branch, ink, ClipConfig::ellipsis()),
+                ),
+                true,
+            ));
+        }
+        if let Some(model) = info.model {
+            let name_color = if model.stale { sub } else { ink };
+            let name = segment(
+                Some(glyph(WarpIcon::Stars, sub, BAR_ICON_SIZE)),
+                label(model.name, name_color, ClipConfig::ellipsis()),
+            );
+            segments.push((
+                Hoverable::new(model.mouse_state, move |_| name).finish(),
+                false,
+            ));
+            if let Some(usage) = model.usage {
+                // The "needs you" pink, light enough for the violet.
+                let color = if model.hot { rgb(0xff8cc4) } else { name_color };
+                segments.push((label(usage, color, ClipConfig::ellipsis()), false));
+            }
+        }
+        if !info.state.is_empty() {
+            let dot = ConstrainedBox::new(
+                Container::new(Empty::new().finish())
+                    .with_background_color(bar_state_color(info.status, sub))
+                    .with_corner_radius(CornerRadius::with_all(Radius::Pixels(3.5)))
+                    .finish(),
+            )
+            .with_width(7.)
+            .with_height(7.)
+            .finish();
+            segments.push((
+                segment(Some(dot), label(info.state, ink, ClipConfig::ellipsis())),
+                false,
+            ));
+        }
+        if let Some(time) = info.time {
+            segments.push((
+                segment(
+                    Some(glyph(WarpIcon::Clock, sub, BAR_ICON_SIZE)),
+                    label(time, ink, ClipConfig::ellipsis()),
+                ),
+                false,
+            ));
+        }
+        if segments.is_empty() {
+            return Empty::new().finish();
+        }
+        let mut bar = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
+        for (index, (child, shrinks)) in segments.into_iter().enumerate() {
+            let mut cell = Container::new(Align::new(child).left().finish())
+                .with_padding(Padding::uniform(0.).with_left(10.).with_right(10.));
+            if index > 0 {
+                cell = cell.with_border(
+                    Border::new(0.5)
+                        .with_sides(false, true, false, false)
+                        .with_border_color(edge),
+                );
+            }
+            let cell = cell.finish();
+            bar.add_child(if shrinks {
+                Shrinkable::new(1., cell).finish()
+            } else {
+                cell
+            });
+        }
+        ConstrainedBox::new(
+            Container::new(bar.finish())
+                .with_background_color(scale_alpha(ink, 0.07))
+                .with_border(Border::all(0.5).with_border_color(edge))
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(9.)))
+                .with_drop_shadow(css_shadow(ColorU::new(0, 0, 0, 64), 1., 6.))
+                .finish(),
+        )
+        .with_height(BAR_HEIGHT)
+        .finish()
+    }
+
+    const BAR_HEIGHT: f32 = 28.;
+
+    /// The card's 40 px header: the session bar at the top left. With the sidebar closed,
+    /// `buttons` (sidebar toggle with the "needs you" count, plus) lead it.
     pub(in crate::workspace::view) fn card_header(
         info: Option<CardInfo>,
         buttons: Option<Box<dyn Element>>,
         app: &AppContext,
     ) -> Box<dyn Element> {
-        let info = info.unwrap_or(CardInfo {
-            title: String::new(),
-            path: String::new(),
-            state: String::new(),
-        });
-        let mut left = Flex::row()
+        let mut row = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_spacing(10.);
-        // Closed: the buttons sit right of the traffic lights and the name follows them.
+        // Closed: the buttons sit right of the traffic lights and the bar follows them.
         let pad_left = if let Some(buttons) = buttons {
-            left.add_child(Container::new(buttons).with_margin_right(4.).finish());
+            row.add_child(Container::new(buttons).with_margin_right(4.).finish());
             CARD_HEADER_PAD_CLOSED
         } else {
             CARD_HEADER_PAD_OPEN
         };
-        left.add_child(text(info.title, 12.5, colors::INK(), Weight::Semibold, app).finish());
-        left.add_child(
-            Shrinkable::new(
-                1.,
-                Text::new_inline(info.path, font(app), 12.5)
-                    .with_clip(ClipConfig::start())
-                    .with_color(colors::GRAY())
-                    .finish(),
-            )
-            .finish(),
-        );
+        if let Some(info) = info {
+            row.add_child(Shrinkable::new(1., session_bar(info, app)).finish());
+        }
         let row = Flex::row()
             .with_main_axis_size(MainAxisSize::Max)
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_child(Expanded::new(1., left.finish()).finish())
-            .with_child(
-                Container::new(text(info.state, 12., colors::GRAY(), Weight::Normal, app).finish())
-                    .with_margin_left(12.)
-                    .finish(),
-            );
+            .with_child(Shrinkable::new(1., row.finish()).finish());
         ConstrainedBox::new(
             Container::new(row.finish())
-                .with_padding(Padding::uniform(0.).with_left(pad_left).with_right(20.))
-                .with_border(
-                    Border::new(0.5)
-                        .with_sides(false, false, true, false)
-                        .with_border_color(colors::DIVIDER()),
+                .with_padding(
+                    Padding::uniform(0.)
+                        .with_left(pad_left)
+                        .with_right(CARD_HEADER_PAD_OPEN),
                 )
                 .finish(),
         )
@@ -12968,20 +13006,23 @@ pub(in crate::workspace::view) mod limit_rings {
                 .is_some_and(|percent| f64::from(percent) >= HOT_PERCENT)
         }
 
-        /// The badge after the row's title for the setting, `None` when it is off.
-        pub fn badge(&self, setting: SessionBadge) -> Option<String> {
-            let extra = match setting {
-                SessionBadge::Off => return None,
-                SessionBadge::Model => None,
+        /// The usage after the model in the card header's bar: context and cost
+        /// (`model_context`, the default), cost only (`model_cost`), or nothing (`model`, `off`).
+        pub fn usage(&self, setting: SessionBadge) -> Option<String> {
+            match setting {
                 SessionBadge::ModelContext => {
-                    self.context_percent.map(|percent| format!("{percent}%"))
+                    let parts = [
+                        self.context_percent.map(|percent| format!("{percent}%")),
+                        self.cost_usd.map(money),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>();
+                    (!parts.is_empty()).then(|| parts.join(" · "))
                 }
                 SessionBadge::ModelCost => self.cost_usd.map(money),
-            };
-            Some(match extra {
-                Some(extra) => format!("{} · {extra}", self.model),
-                None => self.model.clone(),
-            })
+                SessionBadge::Model | SessionBadge::Off => None,
+            }
         }
 
         /// The footer card for this session: the model as its name, its details, then the
@@ -13225,7 +13266,7 @@ pub(in crate::workspace::view) mod limit_rings {
         }
 
         #[test]
-        fn a_session_reading_makes_a_badge_and_a_card() {
+        fn a_session_reading_makes_a_usage_and_a_card() {
             let json = format!(
                 r#"{{"session_id":"s","model":{{"id":"claude-fable-5-1","display_name":"Fable 5.1"}},"effort":{{"level":"high"}},"cost":{{"total_cost_usd":16.698,"total_duration_ms":12547279}},"context_window":{{"context_window_size":1000000,"used_percentage":25}},"rate_limits":{{"five_hour":{{"used_percentage":34,"resets_at":{soon}}},"seven_day":{{"used_percentage":40,"resets_at":{soon}}}}},"_ts":{fresh}}}"#,
                 soon = NOW + 3600.,
@@ -13233,19 +13274,17 @@ pub(in crate::workspace::view) mod limit_rings {
             );
             let reading =
                 SessionReading::parse(&serde_json::from_str(&json).unwrap(), NOW).unwrap();
+            assert_eq!(reading.model, "Fable 5.1");
             assert_eq!(
-                reading.badge(SessionBadge::ModelContext).as_deref(),
-                Some("Fable 5.1 · 25%")
+                reading.usage(SessionBadge::ModelContext).as_deref(),
+                Some("25% · $16.70")
             );
             assert_eq!(
-                reading.badge(SessionBadge::ModelCost).as_deref(),
-                Some("Fable 5.1 · $16.70")
+                reading.usage(SessionBadge::ModelCost).as_deref(),
+                Some("$16.70")
             );
-            assert_eq!(
-                reading.badge(SessionBadge::Model).as_deref(),
-                Some("Fable 5.1")
-            );
-            assert_eq!(reading.badge(SessionBadge::Off), None);
+            assert_eq!(reading.usage(SessionBadge::Model), None);
+            assert_eq!(reading.usage(SessionBadge::Off), None);
             assert!(!reading.hot() && !reading.stale);
             let card = reading.card("varp");
             assert_eq!(card.name, "Fable 5.1");
@@ -13266,8 +13305,8 @@ pub(in crate::workspace::view) mod limit_rings {
             let old = SessionReading::parse(&serde_json::from_str(&old).unwrap(), NOW).unwrap();
             assert!(old.stale && old.five_hours.is_none());
             assert_eq!(
-                old.badge(SessionBadge::ModelContext).as_deref(),
-                Some("Fable 5.1 · 25%")
+                old.usage(SessionBadge::ModelContext).as_deref(),
+                Some("25% · $16.70")
             );
             // No model name: not a reading.
             assert_eq!(

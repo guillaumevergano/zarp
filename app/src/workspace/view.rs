@@ -580,9 +580,6 @@ const FRAMED_CARD_CORNER_RADIUS: f32 = 18.;
 /// Titlebar height in the framed layout: the traffic lights center 28 px from the top, level with
 /// the sidebar's header buttons and the card header (the button constraint adds 1 px).
 const FRAMED_TITLEBAR_HEIGHT: f32 = 54.;
-/// Card padding left of the terminal under the card header, so tmux text (which brings no inset
-/// of its own) starts 32 px in, under the header's name.
-const FRAMED_CARD_CONTENT_LEFT_PADDING: f32 = 32.;
 /// Height for all panel headers (tab bar, warp drive, resource center, theme chooser, etc.).
 /// This ensures consistent header heights across all UI panels.
 pub const PANEL_HEADER_HEIGHT: f32 = TAB_BAR_HEIGHT;
@@ -22671,16 +22668,12 @@ impl Workspace {
         _ctx: &AppContext,
     ) -> Container {
         // Inner padding keeps the content's square corners inside the rounding (an inset of
-        // 0.3 × radius clears the arc). Under a header the terminal's text starts 32 px in (its
-        // own padding is 16).
+        // 0.3 × radius clears the arc). Varp: the same on both sides, so the terminal's text
+        // (its own padding is 16) sits 22 px from either edge.
         let inner_padding = (FRAMED_CARD_CORNER_RADIUS * 0.3).ceil();
         let content = if header.is_some() {
             Container::new(content)
-                .with_padding(
-                    warpui::elements::Padding::uniform(inner_padding)
-                        .with_left(FRAMED_CARD_CONTENT_LEFT_PADDING)
-                        .with_top(0.),
-                )
+                .with_padding(warpui::elements::Padding::uniform(inner_padding).with_top(0.))
                 .finish()
         } else {
             Container::new(content)
