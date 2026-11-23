@@ -13,6 +13,9 @@ tests) et dans le README de HARP (section « Details for contributors »).
 
 - Nom affiché : **Varp** (`app_display_name!()` dans `app/src/lib.rs`).
 - Bundle id : `com.guillaumevergano.Varp`. Schéma d'URL : `varp://`. Réglages : `~/.varp`.
+  Données (base SQLite, index) : `~/Library/Application Support/com.guillaumevergano.Varp`,
+  jamais le conteneur de groupe de Warp (`secure_state_dir` renvoie `None`), sinon macOS
+  demande à chaque lancement l'accès « aux données d'autres apps ».
   Log : `~/Library/Logs/varp.log`. Bundle de dev : `target/debug/bundle/osx/Varp.app`.
 - Les noms internes restent ceux de Warp : binaire `warp-oss`, noms des crates, variables
   `WARPOSS_*`, options tmux `@warp_*`. Ne pas les renommer.
