@@ -280,7 +280,7 @@ use crate::drive::{
 };
 use crate::editor::{
     EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions,
-    TextOptions,
+    TextColors, TextOptions,
 };
 use crate::env_vars::CloudEnvVarCollection;
 use crate::env_vars::manager::{EnvVarCollectionManager, EnvVarCollectionSource};
@@ -580,9 +580,6 @@ const FRAMED_CARD_CORNER_RADIUS: f32 = 18.;
 /// Titlebar height in the framed layout: the traffic lights center 28 px from the top, level with
 /// the sidebar's header buttons and the card header (the button constraint adds 1 px).
 const FRAMED_TITLEBAR_HEIGHT: f32 = 54.;
-/// Card padding left of the terminal under the card header, so tmux text (which brings no inset
-/// of its own) starts 32 px in, under the header's name.
-const FRAMED_CARD_CONTENT_LEFT_PADDING: f32 = 32.;
 /// Height for all panel headers (tab bar, warp drive, resource center, theme chooser, etc.).
 /// This ensures consistent header heights across all UI panels.
 pub const PANEL_HEADER_HEIGHT: f32 = TAB_BAR_HEIGHT;
@@ -5939,6 +5936,7 @@ impl Workspace {
         // Clear the tab name editor to handle the case when another tab is already being renamed
         self.clear_tab_name_editor(ctx);
         let font_size = Self::tab_rename_editor_font_size(ctx, Appearance::as_ref(ctx));
+        self.style_rename_editor(&self.tab_rename_editor.clone(), ctx);
 
         self.tab_rename_editor.update(ctx, move |editor, ctx| {
             editor.set_font_size(font_size, ctx);
@@ -6120,6 +6118,23 @@ impl Workspace {
         ctx.notify();
     }
 
+    /// Varp: the framed sidebar renames in a white field (`sidebar::rename_field`), so the
+    /// editor takes the sidebar's ink there; elsewhere it keeps the theme's text colours.
+    fn style_rename_editor(&self, editor: &ViewHandle<EditorView>, ctx: &mut ViewContext<Self>) {
+        let colors = if self.uses_framed_sidebar_layout(ctx) {
+            use crate::themes::theme::Fill as ThemeFill;
+            use vertical_tabs::sidebar::colors;
+            TextColors {
+                default_color: ThemeFill::Solid(colors::INK()),
+                disabled_color: ThemeFill::Solid(colors::SUB()),
+                hint_color: ThemeFill::Solid(colors::SUB()),
+            }
+        } else {
+            TextColors::from_appearance(Appearance::as_ref(ctx))
+        };
+        editor.update(ctx, move |editor, ctx| editor.set_text_colors(colors, ctx));
+    }
+
     fn clear_tab_name_editor(&mut self, ctx: &mut ViewContext<Self>) {
         self.tab_rename_editor.update(ctx, move |editor, ctx| {
             editor.clear_buffer_and_reset_undo_stack(ctx);
@@ -6228,6 +6243,7 @@ impl Workspace {
         self.current_workspace_state.set_pane_being_renamed(locator);
         self.clear_pane_name_editor(ctx);
         self.pane_rename_prefill = Some(title.clone());
+        self.style_rename_editor(&self.pane_rename_editor.clone(), ctx);
         self.pane_rename_editor.update(ctx, move |editor, ctx| {
             editor.insert_selected_text(&title, ctx);
         });
@@ -7823,6 +7839,7 @@ impl Workspace {
         };
         self.tab_group_rename_editor
             .update(ctx, |editor, ctx| editor.set_font_size(font_size, ctx));
+        self.style_rename_editor(&self.tab_group_rename_editor.clone(), ctx);
         self.tab_group_rename_editor
             .update(ctx, move |editor, ctx| {
                 editor.insert_selected_text(&seed_text, ctx);
@@ -22671,16 +22688,12 @@ impl Workspace {
         _ctx: &AppContext,
     ) -> Container {
         // Inner padding keeps the content's square corners inside the rounding (an inset of
-        // 0.3 × radius clears the arc). Under a header the terminal's text starts 32 px in (its
-        // own padding is 16).
+        // 0.3 × radius clears the arc). Varp: the same on both sides, so the terminal's text
+        // (its own padding is 16) sits 22 px from either edge.
         let inner_padding = (FRAMED_CARD_CORNER_RADIUS * 0.3).ceil();
         let content = if header.is_some() {
             Container::new(content)
-                .with_padding(
-                    warpui::elements::Padding::uniform(inner_padding)
-                        .with_left(FRAMED_CARD_CONTENT_LEFT_PADDING)
-                        .with_top(0.),
-                )
+                .with_padding(warpui::elements::Padding::uniform(inner_padding).with_top(0.))
                 .finish()
         } else {
             Container::new(content)
