@@ -9813,14 +9813,36 @@ pub(super) mod sidebar {
         slot.finish()
     }
 
-    /// The row title: the tab's own name when it has one (minus the group prefix), otherwise what
-    /// the terminal reports.
+    /// Varp: a terminal tab's automatic name: its git repository's folder, else the folder it
+    /// is in ("~" at home). Kept while Claude or any command runs.
+    pub(in crate::workspace::view) fn folder_title(
+        terminal_view: &crate::terminal::TerminalView,
+        app: &AppContext,
+    ) -> Option<String> {
+        if let Some(name) = terminal_view
+            .current_repo_path()
+            .and_then(|path| path.to_local_path())
+            .and_then(|path| path.file_name())
+        {
+            return Some(name.to_string_lossy().into_owned());
+        }
+        let directory = resolved_terminal_working_directory(terminal_view, app)?;
+        let directory = directory.trim_end_matches('/');
+        let name = directory.rsplit('/').next().unwrap_or(directory);
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
+    /// The row title: the tab's own name when it has one (minus the group prefix), otherwise its
+    /// folder, otherwise what the terminal reports.
     pub(super) fn row_title(props: &PaneProps<'_>, app: &AppContext) -> String {
         if let Some(title) = props.custom_row_name() {
             return strip_group_prefix(title, props.group_name.as_deref()).to_owned();
         }
         if let TypedPane::Terminal(terminal_pane) = &props.typed {
             let terminal_view = terminal_pane.terminal_view(app).as_ref(app);
+            if let Some(name) = folder_title(terminal_view, app) {
+                return name;
+            }
             let terminal_title = terminal_view.terminal_title_from_shell();
             let working_directory = resolved_terminal_working_directory(terminal_view, app)
                 .unwrap_or_else(|| terminal_title.clone());
