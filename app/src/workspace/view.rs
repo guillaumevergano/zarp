@@ -12,11 +12,11 @@ pub(crate) mod free_ai_removal_modal;
 pub mod global_search;
 pub(crate) mod launch_modal;
 pub(crate) mod left_panel;
+pub(crate) mod new_tab_launcher;
 pub(crate) mod onboarding;
 pub(crate) mod openwarp_launch_modal;
 pub(crate) mod orchestration_launch_modal;
 pub(crate) mod right_panel;
-pub(crate) mod new_tab_launcher;
 mod startup_directory;
 mod tab_grouping;
 #[cfg(test)]
@@ -11780,7 +11780,11 @@ impl Workspace {
 
     /// Varp: a terminal entered a git repository: it goes to the top of the history the
     /// recent-projects page lists.
-    fn record_recent_repository(&self, pane_group: &ViewHandle<PaneGroup>, ctx: &mut ViewContext<Self>) {
+    fn record_recent_repository(
+        &self,
+        pane_group: &ViewHandle<PaneGroup>,
+        ctx: &mut ViewContext<Self>,
+    ) {
         let Some(repo) = pane_group
             .as_ref(ctx)
             .active_session_view(ctx)
@@ -22887,7 +22891,10 @@ impl Workspace {
                 .finish()
         });
         let header = sidebar::card_header(sidebar::card_info(self, ctx), buttons, ctx);
-        let content = match (self.new_tab_launcher_tab, self.tabs.get(self.active_tab_index)) {
+        let content = match (
+            self.new_tab_launcher_tab,
+            self.tabs.get(self.active_tab_index),
+        ) {
             (Some(launcher_tab), Some(tab)) if tab.pane_group.id() == launcher_tab => {
                 ChildView::new(&self.new_tab_launcher).finish()
             }
