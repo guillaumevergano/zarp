@@ -12222,6 +12222,64 @@ exit 0
         std::fs::metadata(path).ok()?.modified().ok()
     }
 
+    /// Varp: Claude Code's theme `custom:harp-ceramique`, rewritten dark for Varp's night purple
+    /// terminal: the user's prompts sit on a violet band, the input border is pink.
+    pub(in crate::workspace::view) const CLAUDE_THEME: &str = r#"{
+  "name": "Varp Céramique nuit",
+  "base": "dark",
+  "overrides": {
+    "userMessageBackground": "rgb(79, 50, 144)",
+    "userMessageBackgroundHover": "rgb(96, 64, 168)",
+    "promptBorder": "rgb(255, 0, 130)",
+    "promptBorderShimmer": "rgb(255, 140, 196)",
+    "bashMessageBackgroundColor": "rgb(58, 37, 102)",
+    "memoryBackgroundColor": "rgb(58, 37, 102)",
+    "permission": "rgb(255, 95, 174)",
+    "suggestion": "rgb(181, 156, 255)"
+  }
+}
+"#;
+    const CLAUDE_THEME_VERSION: &str = "1";
+    /// Theme names Varp may replace: Harp's light theme and Varp's own.
+    const KNOWN_CLAUDE_THEME_NAMES: [&str; 2] = ["Harp Céramique", "Varp Céramique nuit"];
+
+    /// Writes [`CLAUDE_THEME`] to `~/.claude/themes/harp-ceramique.json` once per theme version,
+    /// when the file is missing or holds Harp's or Varp's theme. A theme the user renamed, a file
+    /// that does not parse, and a missing `~/.claude` are left alone. Claude Code's settings are
+    /// not touched: the theme applies where the user already chose `custom:harp-ceramique`.
+    pub(in crate::workspace::view) fn ensure_claude_theme(home: &Path) {
+        let claude = home.join(".claude");
+        if !claude.is_dir() {
+            return;
+        }
+        let marker = home.join(".varp").join("claude-theme.installed");
+        if std::fs::read_to_string(&marker)
+            .is_ok_and(|version| version.trim() == CLAUDE_THEME_VERSION)
+        {
+            return;
+        }
+        let path = claude.join("themes").join("harp-ceramique.json");
+        let ours = match std::fs::read_to_string(&path) {
+            Ok(text) => serde_json::from_str::<Value>(&text)
+                .ok()
+                .is_some_and(|theme| {
+                    theme
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .is_some_and(|name| KNOWN_CLAUDE_THEME_NAMES.contains(&name))
+                }),
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        };
+        if ours
+            && (std::fs::create_dir_all(claude.join("themes")).is_err()
+                || std::fs::write(&path, CLAUDE_THEME).is_err())
+        {
+            return;
+        }
+        let _ = std::fs::create_dir_all(home.join(".varp"));
+        let _ = std::fs::write(&marker, CLAUDE_THEME_VERSION);
+    }
+
     /// Marks that Harp set Claude Code's status line once, so a status line the user took out
     /// again stays out.
     fn status_line_marker(home: &Path) -> PathBuf {
@@ -13203,6 +13261,7 @@ pub(in crate::workspace::view) mod limit_rings {
                 self.status_line_checked = true;
                 if let Some(home) = dirs::home_dir() {
                     limit_sources::ensure_claude_status_line(&home);
+                    limit_sources::ensure_claude_theme(&home);
                 }
             }
             // Harp's own readings first; an entry of the file under the same key replaces one.

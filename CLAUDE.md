@@ -113,6 +113,16 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    modèle » en monospace, et l'état.
    Codex : pas de badge (choix de l'utilisateur). Pas d'API publique pour l'usage d'un abonnement
    Claude : la ligne de statut reste la seule source, décision prise le 2026-10-27.
+   Saisie de Claude (fait) : au bout de la ligne `❯` de Claude Code, deux icônes posées par Varp
+   (`terminal/view/claude_input_actions.rs`) : corbeille (⌘⇧⌫) qui vide tout le message en
+   envoyant Ctrl+K, Ctrl+U, Suppr, ⌫ par ligne (sans interrompre Claude, contrairement à Ctrl+C
+   ou Échap-Échap), et stop (⌘.) qui envoie Échap, affiché seulement pendant que Claude
+   travaille. La boîte de saisie est repérée dans la sortie du bloc en cours (deux règles `────`,
+   ligne `❯ ` sous la première) ; sa ligne est mise en cache à l'affichage
+   (`block_list_element.rs`). Thème Claude Code : Varp réécrit `~/.claude/themes/harp-ceramique.json`
+   en sombre (`CLAUDE_THEME`, prompts sur bande violette `#4F3290`, bordure rose), une fois par
+   version (`~/.varp/claude-theme.installed`), seulement si le fichier manque ou porte le nom
+   « Harp Céramique » ou « Varp Céramique nuit ».
 3. **Coffre à clés d'environnement.** Variables d'environnement secrètes stockées dans le
    Trousseau macOS (Keychain), jamais en clair sur disque ni dans les réglages.
 4. **Livraison locale** (fait) : `./script/install_local` compile Varp en release (signature

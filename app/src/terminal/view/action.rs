@@ -187,6 +187,10 @@ pub enum TerminalAction {
     KeyboardSelectText(SelectionDirection),
     UserInputSequence(Vec<u8>),
     ControlSequence(Vec<u8>),
+    /// Varp: empties Claude Code's input (the trash icon, ⌘⇧⌫).
+    ClearClaudeInput,
+    /// Varp: interrupts Claude Code (the stop icon, ⌘.).
+    StopClaude,
     RunNativeShellCompletions {
         buffer_text: String,
         results_tx:
@@ -581,6 +585,8 @@ impl fmt::Debug for TerminalAction {
             ExpandBlockSelectionBelow => f.write_str("ExpandBlockSelectionBelow"),
             UserInputSequence(_) => f.write_str("UserInputSequence"),
             ControlSequence(_) => f.write_str("ControlSequence"),
+            ClearClaudeInput => f.write_str("ClearClaudeInput"),
+            StopClaude => f.write_str("StopClaude"),
             KeyDown(_) => f.write_str("KeyDown"),
             TypedCharacters(_) => f.write_str("TypedCharacters"),
             NotificationsDiscoveryBanner(action) => {
