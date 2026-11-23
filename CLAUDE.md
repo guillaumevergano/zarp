@@ -74,8 +74,8 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    `dev_url`, `apps` (sous-dossiers avec les mêmes champs, un seul niveau) et `collapsed`.
    Le « + » de l'en-tête ouvre le sélecteur de dossier et, le dossier ajouté, la fenêtre
    « Edit project » (nom, emoji, adresse locale ; Tab passe d'un champ à l'autre,
-   `project_edit_modal.rs`). Clic sur un projet = onglet dans le dossier (même chemin que
-   « Open Recent ») ; clic sur une app = onglet + Claude (`integrations.claude_command`,
+   `project_edit_modal.rs`). Clic sur un projet = onglet dans le dossier (`open_project_folder`,
+   sans l'assistant « init project » de Warp ni sa question « Enable … support ») ; clic sur une app = onglet + Claude (`integrations.claude_command`,
    `claude --dangerously-skip-permissions` par défaut, aussi pour « Open with Claude » et les
    worktrees). Chevron pour replier les apps ; emoji devant le nom à la place de l'icône dossier ;
    chips au survol : worktree, et ▶ qui ouvre `dev_url` dans le navigateur par défaut, sans lancer
@@ -89,6 +89,12 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    panneau (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans
    `action.rs`, `render_framed_projects_section` et `sidebar::project_row` dans `vertical_tabs.rs`,
    handlers `favourite_project*` dans `view.rs`.
+   Page des derniers dépôts (fait) : ⌘T et le « + » ouvrent dans la carte du terminal les 12
+   derniers dépôts git (`view/new_tab_launcher.rs`), lus dans le `ProjectManagementModel` de Warp,
+   que chaque dépôt visité remonte en tête (`record_recent_repository`, sur `RepoChanged`).
+   Filtre, ↑↓, Entrée = terminal, ⌘Entrée ou puce = Claude, Échap = shell vide. Un onglet sans
+   nom donné à la main prend le nom de la racine de son dépôt, sinon de son dossier
+   (`sidebar::folder_title`), même quand Claude tourne.
 2. **Modèle et crédits par session** (fait, Claude Code seulement) : la ligne de statut de
    Claude Code est le script `~/.varp/claude-statusline.sh` (`CLAUDE_STATUS_LINE_SCRIPT` dans
    `limit_sources`, `vertical_tabs.rs`), posé par Varp qui remplace la commande absente, celle de
