@@ -280,7 +280,7 @@ use crate::drive::{
 };
 use crate::editor::{
     EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions,
-    TextOptions,
+    TextColors, TextOptions,
 };
 use crate::env_vars::CloudEnvVarCollection;
 use crate::env_vars::manager::{EnvVarCollectionManager, EnvVarCollectionSource};
@@ -5936,6 +5936,7 @@ impl Workspace {
         // Clear the tab name editor to handle the case when another tab is already being renamed
         self.clear_tab_name_editor(ctx);
         let font_size = Self::tab_rename_editor_font_size(ctx, Appearance::as_ref(ctx));
+        self.style_rename_editor(&self.tab_rename_editor.clone(), ctx);
 
         self.tab_rename_editor.update(ctx, move |editor, ctx| {
             editor.set_font_size(font_size, ctx);
@@ -6117,6 +6118,23 @@ impl Workspace {
         ctx.notify();
     }
 
+    /// Varp: the framed sidebar renames in a white field (`sidebar::rename_field`), so the
+    /// editor takes the sidebar's ink there; elsewhere it keeps the theme's text colours.
+    fn style_rename_editor(&self, editor: &ViewHandle<EditorView>, ctx: &mut ViewContext<Self>) {
+        let colors = if self.uses_framed_sidebar_layout(ctx) {
+            use crate::themes::theme::Fill as ThemeFill;
+            use vertical_tabs::sidebar::colors;
+            TextColors {
+                default_color: ThemeFill::Solid(colors::INK()),
+                disabled_color: ThemeFill::Solid(colors::SUB()),
+                hint_color: ThemeFill::Solid(colors::SUB()),
+            }
+        } else {
+            TextColors::from_appearance(Appearance::as_ref(ctx))
+        };
+        editor.update(ctx, move |editor, ctx| editor.set_text_colors(colors, ctx));
+    }
+
     fn clear_tab_name_editor(&mut self, ctx: &mut ViewContext<Self>) {
         self.tab_rename_editor.update(ctx, move |editor, ctx| {
             editor.clear_buffer_and_reset_undo_stack(ctx);
@@ -6225,6 +6243,7 @@ impl Workspace {
         self.current_workspace_state.set_pane_being_renamed(locator);
         self.clear_pane_name_editor(ctx);
         self.pane_rename_prefill = Some(title.clone());
+        self.style_rename_editor(&self.pane_rename_editor.clone(), ctx);
         self.pane_rename_editor.update(ctx, move |editor, ctx| {
             editor.insert_selected_text(&title, ctx);
         });
@@ -7820,6 +7839,7 @@ impl Workspace {
         };
         self.tab_group_rename_editor
             .update(ctx, |editor, ctx| editor.set_font_size(font_size, ctx));
+        self.style_rename_editor(&self.tab_group_rename_editor.clone(), ctx);
         self.tab_group_rename_editor
             .update(ctx, move |editor, ctx| {
                 editor.insert_selected_text(&seed_text, ctx);

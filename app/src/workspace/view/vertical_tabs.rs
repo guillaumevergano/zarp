@@ -11700,14 +11700,21 @@ pub(super) mod sidebar {
                 .with_color(color)
                 .finish()
         };
-        let segment = |lead: Option<Box<dyn Element>>, text: Box<dyn Element>| {
+        // `shrinks`: the text may give up width (folder, branch). The fixed segments must not
+        // wrap theirs in a `Shrinkable`: laid out at an unbounded width, a flex row with a
+        // flexible child measures NaN and the next segment paints over it.
+        let segment = |lead: Option<Box<dyn Element>>, text: Box<dyn Element>, shrinks: bool| {
             let mut row = Flex::row()
                 .with_cross_axis_alignment(CrossAxisAlignment::Center)
                 .with_spacing(6.);
             if let Some(lead) = lead {
                 row.add_child(lead);
             }
-            row.add_child(Shrinkable::new(1., text).finish());
+            row.add_child(if shrinks {
+                Shrinkable::new(1., text).finish()
+            } else {
+                text
+            });
             row.finish()
         };
         let mut segments: Vec<(Box<dyn Element>, bool)> = Vec::new();
@@ -11716,6 +11723,7 @@ pub(super) mod sidebar {
                 segment(
                     Some(glyph(WarpIcon::Folder, sub, BAR_ICON_SIZE)),
                     label(info.path, ink, ClipConfig::start()),
+                    true,
                 ),
                 true,
             ));
@@ -11725,6 +11733,7 @@ pub(super) mod sidebar {
                 segment(
                     Some(glyph(WarpIcon::GitBranch, sub, BAR_ICON_SIZE)),
                     label(branch, ink, ClipConfig::ellipsis()),
+                    true,
                 ),
                 true,
             ));
@@ -11734,6 +11743,7 @@ pub(super) mod sidebar {
             let name = segment(
                 Some(glyph(WarpIcon::Stars, sub, BAR_ICON_SIZE)),
                 label(model.name, name_color, ClipConfig::ellipsis()),
+                false,
             );
             segments.push((
                 Hoverable::new(model.mouse_state, move |_| name).finish(),
@@ -11756,7 +11766,11 @@ pub(super) mod sidebar {
             .with_height(7.)
             .finish();
             segments.push((
-                segment(Some(dot), label(info.state, ink, ClipConfig::ellipsis())),
+                segment(
+                    Some(dot),
+                    label(info.state, ink, ClipConfig::ellipsis()),
+                    false,
+                ),
                 false,
             ));
         }
@@ -11765,6 +11779,7 @@ pub(super) mod sidebar {
                 segment(
                     Some(glyph(WarpIcon::Clock, sub, BAR_ICON_SIZE)),
                     label(time, ink, ClipConfig::ellipsis()),
+                    false,
                 ),
                 false,
             ));
