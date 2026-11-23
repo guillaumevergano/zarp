@@ -16,6 +16,7 @@ pub(crate) mod onboarding;
 pub(crate) mod openwarp_launch_modal;
 pub(crate) mod orchestration_launch_modal;
 pub(crate) mod right_panel;
+pub(crate) mod new_tab_launcher;
 mod startup_directory;
 mod tab_grouping;
 #[cfg(test)]
@@ -1137,6 +1138,9 @@ pub struct Workspace {
     project_edit_modal:
         ModalViewState<Modal<crate::workspace::project_edit_modal::ProjectEditModal>>,
     project_edit_modal_target: Option<ProjectRef>,
+    /// Varp: the recent-projects page a new tab opens on, and the tab (its pane group) showing it.
+    new_tab_launcher: ViewHandle<new_tab_launcher::NewTabLauncher>,
+    new_tab_launcher_tab: Option<EntityId>,
     /// Varp: the next worktree opened from the "New worktree" modal also starts `claude`.
     pending_worktree_claude: bool,
     close_session_confirmation_dialog: ViewHandle<CloseSessionConfirmationDialog>,
@@ -3280,6 +3284,10 @@ impl Workspace {
         let tab_config_params_modal = Self::build_tab_config_params_modal(ctx);
         let new_worktree_modal = Self::build_new_worktree_modal(ctx);
         let project_edit_modal = Self::build_project_edit_modal(ctx);
+        let new_tab_launcher = ctx.add_typed_action_view(new_tab_launcher::NewTabLauncher::new);
+        ctx.subscribe_to_view(&new_tab_launcher, |me, _, event, ctx| {
+            me.handle_new_tab_launcher_event(event, ctx);
+        });
 
         let session_config_modal = Self::build_session_config_modal(ctx);
 
@@ -3690,6 +3698,8 @@ impl Workspace {
             new_worktree_modal,
             project_edit_modal,
             project_edit_modal_target: None,
+            new_tab_launcher,
+            new_tab_launcher_tab: None,
             pending_worktree_claude: false,
             close_session_confirmation_dialog,
             rewind_confirmation_dialog,
@@ -5847,6 +5857,11 @@ impl Workspace {
         };
 
         self.active_tab_index = index;
+        if self.new_tab_launcher_tab.is_some()
+            && self.new_tab_launcher_tab != self.tabs.get(index).map(|tab| tab.pane_group.id())
+        {
+            self.new_tab_launcher_tab = None;
+        }
 
         // The range selection's anchor is the active tab, so any change to
         // the active tab makes the existing selection stale; clear it.
@@ -11709,6 +11724,82 @@ impl Workspace {
             },
             FilePickerConfiguration::new().folders_only(),
         );
+    }
+
+    /// Varp: shows the recent-projects page in the active tab (only in the framed layout, where
+    /// it fills the terminal card).
+    fn open_new_tab_launcher(&mut self, ctx: &mut ViewContext<Self>) {
+        if !self.uses_framed_sidebar_layout(ctx) {
+            return;
+        }
+        let Some(tab) = self.tabs.get(self.active_tab_index) else {
+            return;
+        };
+        self.new_tab_launcher_tab = Some(tab.pane_group.id());
+        self.new_tab_launcher
+            .update(ctx, |launcher, ctx| launcher.on_open(ctx));
+        ctx.notify();
+    }
+
+    fn handle_new_tab_launcher_event(
+        &mut self,
+        event: &new_tab_launcher::NewTabLauncherEvent,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        use new_tab_launcher::NewTabLauncherEvent;
+        let Some(launcher_tab) = self.new_tab_launcher_tab.take() else {
+            return;
+        };
+        match event {
+            // The repository opens in a new tab right after this one, which then goes: the page's
+            // shell was never used.
+            NewTabLauncherEvent::Open { path, with_claude } => {
+                if *with_claude {
+                    let name = std::path::Path::new(path)
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.clone());
+                    ProjectManagementModel::handle(ctx).update(ctx, |projects, ctx| {
+                        projects.upsert_project(PathBuf::from(path), ctx);
+                    });
+                    self.open_favourite_project_command_tab(
+                        path,
+                        Self::claude_command(ctx),
+                        name,
+                        ctx,
+                    );
+                } else {
+                    self.handle_open_repository(path, ctx);
+                }
+                self.remove_tab_by_pane_group_id(launcher_tab, ctx);
+            }
+            NewTabLauncherEvent::Dismiss => self.focus_active_tab(ctx),
+        }
+        ctx.notify();
+    }
+
+    /// Varp: a terminal entered a git repository: it goes to the top of the history the
+    /// recent-projects page lists.
+    fn record_recent_repository(&self, pane_group: &ViewHandle<PaneGroup>, ctx: &mut ViewContext<Self>) {
+        let Some(repo) = pane_group
+            .as_ref(ctx)
+            .active_session_view(ctx)
+            .and_then(|terminal| {
+                terminal
+                    .as_ref(ctx)
+                    .current_repo_path()
+                    .and_then(|path| path.to_local_path())
+                    .map(|path| path.to_path_buf())
+            })
+        else {
+            return;
+        };
+        if dirs::home_dir().as_deref() == Some(repo.as_path()) {
+            return;
+        }
+        ProjectManagementModel::handle(ctx).update(ctx, |projects, ctx| {
+            projects.upsert_project(repo, ctx);
+        });
     }
 
     fn open_favourite_project(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
@@ -17663,6 +17754,7 @@ impl Workspace {
             }
             pane_group::Event::RepoChanged => {
                 self.refresh_working_directories_for_pane_group(&pane_group, ctx);
+                self.record_recent_repository(&pane_group, ctx);
                 // Code review panel setup is handled by the RepositoriesChanged
                 // event emitted from refresh_working_directories, which triggers
                 // ensure_code_review_view_exists on the right panel. Calling
@@ -22776,6 +22868,12 @@ impl Workspace {
                 .finish()
         });
         let header = sidebar::card_header(sidebar::card_info(self, ctx), buttons, ctx);
+        let content = match (self.new_tab_launcher_tab, self.tabs.get(self.active_tab_index)) {
+            (Some(launcher_tab), Some(tab)) if tab.pane_group.id() == launcher_tab => {
+                ChildView::new(&self.new_tab_launcher).finish()
+            }
+            _ => content,
+        };
         let card =
             self.render_framed_card_surface_with_header(content, Some(header), appearance, ctx);
         // While the sidebar is still rendered (open or sliding out) its reveal carries this gap.
@@ -25588,6 +25686,7 @@ impl Workspace {
                     // (add_terminal_tab applies DefaultSessionMode::Agent internally).
                     DefaultSessionMode::Terminal | DefaultSessionMode::Agent => {
                         self.add_terminal_tab(false, ctx);
+                        self.open_new_tab_launcher(ctx);
                     }
                 }
             }
