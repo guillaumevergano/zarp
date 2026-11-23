@@ -10,8 +10,8 @@
 use std::path::Path;
 
 use chrono::{NaiveDateTime, Utc};
-use settings::Setting as _;
 use pathfinder_color::ColorU;
+use settings::Setting as _;
 use warp_core::ui::Icon as WarpIcon;
 use warp_core::ui::theme::Fill as WarpThemeFill;
 use warp_editor::editor::NavigationKey;
@@ -106,6 +106,9 @@ impl NewTabLauncher {
     /// Reads the history afresh, clears the filter and takes the keyboard.
     pub fn on_open(&mut self, ctx: &mut ViewContext<Self>) {
         self.entries = recent_entries(ctx);
+        let font = sidebar::font(ctx);
+        self.filter
+            .update(ctx, |editor, ctx| editor.set_font_family(font, ctx));
         self.selected = 0;
         self.filter.update(ctx, |editor, ctx| {
             editor.clear_buffer_and_reset_undo_stack(ctx);
@@ -212,7 +215,7 @@ impl NewTabLauncher {
                         .with_height(22.)
                         .finish(),
                 )
-                .with_child(Expanded::new(1., labels).finish());
+                .with_child(Expanded::new(1., Align::new(labels).left().finish()).finish());
             if active {
                 line.add_child(claude_chip(chip_state.clone(), index, colors, font));
             }
@@ -284,9 +287,9 @@ fn claude_chip(
 ) -> Box<dyn Element> {
     Hoverable::new(mouse_state, move |state| {
         let background = if state.is_hovered() {
-            alpha(colors.ink, 0.2)
+            alpha(colors.ink, 0.22)
         } else {
-            alpha(colors.ink, 0.1)
+            alpha(colors.ink, 0.12)
         };
         Container::new(
             Text::new_inline("Claude  ⌘↵".to_owned(), font, 12.)
@@ -295,6 +298,7 @@ fn claude_chip(
         )
         .with_padding(Padding::uniform(4.).with_left(10.).with_right(10.))
         .with_background_color(background)
+        .with_border(Border::all(1.).with_border_color(colors.edge))
         .with_corner_radius(CornerRadius::with_all(Radius::Pixels(999.)))
         .finish()
     })
@@ -396,24 +400,21 @@ impl View for NewTabLauncher {
             .with_style(Properties::default().weight(Weight::Semibold))
             .with_color(colors.ink)
             .finish();
-        let filter = Container::new(
-            ConstrainedBox::new(
-                Align::new(ChildView::new(&self.filter).finish())
-                    .left()
-                    .finish(),
-            )
-            .with_height(36.)
-            .finish(),
-        )
-        .with_padding(Padding::uniform(0.).with_left(12.).with_right(12.))
-        .with_border(Border::all(1.).with_border_color(colors.edge))
-        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(10.)))
-        .finish();
+        let filter = Container::new(ChildView::new(&self.filter).finish())
+            .with_padding(Padding::uniform(10.).with_left(12.).with_right(12.))
+            .with_border(Border::all(1.).with_border_color(colors.edge))
+            .with_corner_radius(CornerRadius::with_all(Radius::Pixels(10.)))
+            .finish();
 
         let mut column = Flex::column()
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_spacing(4.)
-            .with_child(Container::new(title).with_margin_bottom(12.).finish())
+            .with_child(
+                Container::new(title)
+                    .with_padding(Padding::uniform(0.).with_left(12.))
+                    .with_margin_bottom(12.)
+                    .finish(),
+            )
             .with_child(Container::new(filter).with_margin_bottom(10.).finish());
         if entries.is_empty() {
             let message = if self.entries.is_empty() {

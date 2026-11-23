@@ -11769,7 +11769,7 @@ impl Workspace {
                         ctx,
                     );
                 } else {
-                    self.handle_open_repository(path, ctx);
+                    self.open_project_folder(path, ctx);
                 }
                 self.remove_tab_by_pane_group_id(launcher_tab, ctx);
             }
@@ -11804,7 +11804,7 @@ impl Workspace {
 
     fn open_favourite_project(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
         if let Some(entry) = Self::favourite_project_entry(target, ctx) {
-            self.handle_open_repository(&entry.path, ctx);
+            self.open_project_folder(&entry.path, ctx);
         }
     }
 
@@ -14374,6 +14374,25 @@ impl Workspace {
                 FilePickerConfiguration::new().folders_only(),
             ),
         }
+    }
+
+    /// Varp: a tab in `path` from the ⌘T page or the sidebar's projects. Unlike "Open
+    /// Repository" it skips Warp's project setup (indexing, the "Enable … support" prompt).
+    fn open_project_folder(&mut self, path: &str, ctx: &mut ViewContext<Self>) {
+        let path_buf = PathBuf::from(path);
+        ProjectManagementModel::handle(ctx).update(ctx, |projects, ctx| {
+            projects.upsert_project(path_buf.clone(), ctx);
+        });
+        self.add_tab_with_pane_layout(
+            PanesLayout::SingleTerminal(Box::new(NewTerminalOptions {
+                initial_directory: Some(path_buf),
+                hide_homepage: true,
+                ..Default::default()
+            })),
+            Arc::new(HashMap::new()),
+            None,
+            ctx,
+        );
     }
 
     fn handle_open_repository(&mut self, path: &str, ctx: &mut ViewContext<Self>) {
