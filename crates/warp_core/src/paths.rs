@@ -280,17 +280,10 @@ pub fn secure_state_dir() -> Option<PathBuf> {
         return None;
     }
 
-    #[cfg(target_os = "macos")]
-    if let Some(app_group_root) = app_group_container_path() {
-        // The macOS project_path is the bundle ID (i.e. `dev.warp.Warp-Stable`).
-        let project_dirs = project_dirs()?;
-        return Some(
-            app_group_root
-                .join("Library/Application Support")
-                .join(project_dirs.project_path()),
-        );
-    }
-
+    // Varp: no App Group container. The group (`<Warp's team id>.dev.warp`) belongs to Warp's
+    // signed app; reaching into it from Varp makes macOS ask "Varp would like to access data from
+    // other apps" on every launch. Callers fall back to `state_dir()`, i.e.
+    // `~/Library/Application Support/com.guillaumevergano.Varp`.
     None
 }
 
