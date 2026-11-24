@@ -2763,6 +2763,34 @@ impl BlockListElement {
                 );
             }
 
+            // Zarp: remember where Claude Code's `❯` input line is painted, for the trash and
+            // stop icons at its end; forget it when the line is not on screen.
+            if block.is_active_and_long_running() {
+                let position_id =
+                    crate::terminal::view::claude_input_actions::prompt_row_position_id(
+                        terminal_view_id,
+                    );
+                let row_rect = crate::terminal::view::claude_input_actions::find_claude_input_box(
+                    block.output_grid(),
+                )
+                .map(|input| {
+                    RectF::new(
+                        *grid_origin + vec2f(0., cell_size_height * input.prompt_row as f32),
+                        vec2f(block_grid_params.bounds.width(), cell_size_height),
+                    )
+                })
+                .filter(|rect| {
+                    rect.min_y() >= block_grid_params.bounds.min_y()
+                        && rect.max_y() <= block_grid_params.bounds.max_y()
+                });
+                match row_rect {
+                    Some(rect) => ctx
+                        .position_cache
+                        .cache_position_indefinitely(position_id, rect),
+                    None => ctx.position_cache.clear_position(position_id),
+                }
+            }
+
             // Offset the origin by the height of the output grid.
             *grid_origin += vec2f(
                 0.,

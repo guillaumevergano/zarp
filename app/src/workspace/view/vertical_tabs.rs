@@ -800,7 +800,7 @@ pub(super) struct VerticalTabsPanelState {
     pub(super) show_settings_popup: bool,
     /// The framed sidebar's "Other" section (tabs in no group) is folded.
     pub(super) other_section_collapsed: bool,
-    /// Varp: the "Projects" section (favourite folders) is folded.
+    /// Zarp: the "Projects" section (favourite folders) is folded.
     pub(super) projects_section_collapsed: bool,
     projects_section_header_mouse_state: MouseStateHandle,
     /// The "Projects" header's "+" (folder picker).
@@ -808,7 +808,7 @@ pub(super) struct VerticalTabsPanelState {
     /// Per project row: the row, its worktree chip, its dev server chip and its fold chevron.
     project_row_mouse_states:
         RefCell<HashMap<crate::workspace::action::ProjectRef, [MouseStateHandle; 4]>>,
-    /// Varp: per Claude Code session (by id): the hover state of its row's model badge and the
+    /// Zarp: per Claude Code session (by id): the hover state of its row's model badge and the
     /// row's title, for the footer card.
     session_badge_mouse_states: RefCell<HashMap<String, (MouseStateHandle, String)>>,
     other_section_header_mouse_state: MouseStateHandle,
@@ -1964,7 +1964,7 @@ fn render_vertical_tabs_panel(
         .with_main_axis_size(MainAxisSize::Max)
         .with_cross_axis_alignment(CrossAxisAlignment::Stretch);
     if framed {
-        // Search, view options and tab configs stay out of the framed sidebar. Varp: the first
+        // Search, view options and tab configs stay out of the framed sidebar. Zarp: the first
         // row (level with the traffic lights) holds only the sidebar toggle; the app's identity
         // line and the "New session" button follow.
         let buttons = Flex::row()
@@ -2226,7 +2226,7 @@ fn finish_vertical_tabs_panel(
     let inner = Hoverable::new(state.panel_right_click_mouse_state.clone(), |_| {
         let container = Container::new(panel_with_popup);
         // In the framed layout the workspace paints the lavender tint under the whole window;
-        // Varp lays a lighter pane of glass on it for the panel itself.
+        // Zarp lays a lighter pane of glass on it for the panel itself.
         if framed {
             container
                 .with_background_color(sidebar::colors::PANEL_FILL())
@@ -2474,7 +2474,7 @@ fn render_groups(
                 .cloned()
         })
         .collect();
-    // Varp: in the framed layout every section lists what needs you first.
+    // Zarp: in the framed layout every section lists what needs you first.
     let pinned = if framed {
         sidebar::sorted_by_status(pinned, workspace, app)
     } else {
@@ -3684,7 +3684,7 @@ fn render_framed_group_header(
     SavePosition::new(header, &position_id).finish()
 }
 
-/// Varp: the framed sidebar's first section, the favourite projects
+/// Zarp: the framed sidebar's first section, the favourite projects
 /// (`appearance.vertical_tabs.favourite_projects`). A row opens a tab in its folder; hovering it
 /// shows the worktree and dev server chips, right-clicking it the project's menu. The header's
 /// "+" adds a folder.
@@ -9220,9 +9220,9 @@ pub(super) mod sidebar {
 
     pub(in crate::workspace::view) const SIDEBAR_WIDTH: f32 = 272.;
     pub(in crate::workspace::view) const HEADER_HEIGHT: f32 = 56.;
-    /// Varp: the footer holds the 44 px "+" button and the usage gauges, 14 px under them.
+    /// Zarp: the footer holds the 44 px "+" button and the usage gauges, 14 px under them.
     pub(super) const FOOTER_HEIGHT: f32 = 58.;
-    /// Varp: the panel is a rounded card, inset from the window like the terminal's card.
+    /// Zarp: the panel is a rounded card, inset from the window like the terminal's card.
     pub(in crate::workspace::view) const PANEL_MARGIN: f32 = 12.;
     pub(in crate::workspace::view) const PANEL_RADIUS: f32 = 18.;
     pub(super) const LIST_SIDE_PADDING: f32 = 10.;
@@ -9240,7 +9240,7 @@ pub(super) mod sidebar {
     pub(in crate::workspace::view) const CARD_HEADER_HEIGHT: f32 = 40.;
     /// The card header's text starts here, clear of the traffic lights, when the sidebar is closed.
     pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 = 92.;
-    /// Varp: level with the terminal's text (6 px card padding + its own 16), on both sides.
+    /// Zarp: level with the terminal's text (6 px card padding + its own 16), on both sides.
     pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 22.;
 
     const fn rgb(hex: u32) -> ColorU {
@@ -9277,7 +9277,7 @@ pub(super) mod sidebar {
 
         static DARK: AtomicBool = AtomicBool::new(false);
 
-        /// Varp: the `sidebar_scheme` setting picks the palette; "theme" follows the active
+        /// Zarp: the `sidebar_scheme` setting picks the palette; "theme" follows the active
         /// theme as Harp did (light text on a dark background gets the dark palette). Every
         /// window shares the one setting, so one switch serves them all.
         pub fn sync(app: &AppContext) {
@@ -9413,7 +9413,7 @@ pub(super) mod sidebar {
 
     static SIDEBAR_FONT: OnceLock<FamilyId> = OnceLock::new();
 
-    /// Varp: loads the bundled DM Sans for the sidebar once (the macOS system font when that
+    /// Zarp: loads the bundled DM Sans for the sidebar once (the macOS system font when that
     /// fails); the rest of Warp keeps its UI font.
     pub(in crate::workspace::view) fn load_font(ctx: &mut AppContext) {
         if SIDEBAR_FONT.get().is_some() {
@@ -9813,7 +9813,7 @@ pub(super) mod sidebar {
         slot.finish()
     }
 
-    /// Varp: a terminal tab's automatic name: its git repository's folder, else the folder it
+    /// Zarp: a terminal tab's automatic name: its git repository's folder, else the folder it
     /// is in ("~" at home). Kept while Claude or any command runs.
     pub(in crate::workspace::view) fn folder_title(
         terminal_view: &crate::terminal::TerminalView,
@@ -10035,7 +10035,7 @@ pub(super) mod sidebar {
         .finish()
     }
 
-    /// A row's line: the title, then the 16 px icon slot. Varp: no time (the card header's bar
+    /// A row's line: the title, then the 16 px icon slot. Zarp: no time (the card header's bar
     /// shows it for the active session). Shared by the row and the lifted copy that follows the
     /// pointer while it is dragged, so both put the text in one place.
     fn row_line(title: Box<dyn Element>, icon_slot: Box<dyn Element>) -> Box<dyn Element> {
@@ -10427,7 +10427,7 @@ pub(super) mod sidebar {
             })
     }
 
-    /// Varp: the app's identity under the header buttons: its icon, its name and how the agents
+    /// Zarp: the app's identity under the header buttons: its icon, its name and how the agents
     /// are doing ("3 agents · 1 needs you").
     pub(super) fn identity_row(workspace: &Workspace, app: &AppContext) -> Box<dyn Element> {
         let (needs, working, agents) = agent_counts(workspace, app);
@@ -10441,7 +10441,7 @@ pub(super) mod sidebar {
         let icon = ConstrainedBox::new(
             Image::new(
                 AssetSource::Bundled {
-                    path: "bundled/png/varp-icon-144.png",
+                    path: "bundled/png/zarp-icon-144.png",
                 },
                 CacheOption::BySize,
             )
@@ -10478,7 +10478,7 @@ pub(super) mod sidebar {
             .finish()
     }
 
-    /// Varp: the pink "+" button (⌘T) at the foot of the panel; the header's old plus.
+    /// Zarp: the pink "+" button (⌘T) at the foot of the panel; the header's old plus.
     pub(super) fn new_session_button(
         mouse_state: MouseStateHandle,
         _app: &AppContext,
@@ -10508,7 +10508,7 @@ pub(super) mod sidebar {
         .finish()
     }
 
-    /// Varp: rows inside a section ordered by what they need: needs you first, then working,
+    /// Zarp: rows inside a section ordered by what they need: needs you first, then working,
     /// done, pending, plain shells, inactive last. Rows of one status keep their stored order.
     pub(super) fn sorted_by_status(
         mut rows: Vec<(usize, Option<Vec<PaneId>>)>,
@@ -10531,7 +10531,7 @@ pub(super) mod sidebar {
         rows
     }
 
-    /// Varp: whether a tab's shell is in `path` or below it.
+    /// Zarp: whether a tab's shell is in `path` or below it.
     pub(super) fn project_is_open(path: &str, workspace: &Workspace, app: &AppContext) -> bool {
         let prefix = format!("{}/", path.trim_end_matches('/'));
         workspace.tabs.iter().any(|tab| {
@@ -10585,7 +10585,7 @@ pub(super) mod sidebar {
         .finish()
     }
 
-    /// Varp: a row of the "Projects" section: a project or one of its apps (indented). A chevron
+    /// Zarp: a row of the "Projects" section: a project or one of its apps (indented). A chevron
     /// folds a project's apps; then the emoji or a folder glyph, the name, and on the right the
     /// worktree and play chips while hovered (play opens the local site, or asks for its
     /// address), otherwise a dot when a tab is already in the folder. `fold` is
@@ -10839,7 +10839,7 @@ pub(super) mod sidebar {
             })
     }
 
-    /// Varp: the foot of the panel: the "+" button, then the usage of one provider (the
+    /// Zarp: the foot of the panel: the "+" button, then the usage of one provider (the
     /// `integrations.limit_rings.provider` setting, "claude" by default) as two thin gauges,
     /// 5 hours and week, always shown; hovering them opens the card with the numbers. With no
     /// reading yet the gauges stay empty under the provider's name.
@@ -10866,7 +10866,7 @@ pub(super) mod sidebar {
                 .get(*index)
                 .is_some_and(|m| m.lock().is_ok_and(|m| m.is_hovered()))
         });
-        // Varp: a hovered session badge shows that session's card in the gauges' place.
+        // Zarp: a hovered session badge shows that session's card in the gauges' place.
         let session_card = panel
             .session_badge_mouse_states
             .borrow()
@@ -11033,7 +11033,7 @@ pub(super) mod sidebar {
         .finish()
     }
 
-    /// Varp: the design's 48 px grid, 1 px lines, drawn over the window tint and under the
+    /// Zarp: the design's 48 px grid, 1 px lines, drawn over the window tint and under the
     /// content. It fills whatever it is given and takes no events.
     pub(in crate::workspace::view) mod grid {
         use pathfinder_geometry::rect::RectF;
@@ -11371,7 +11371,7 @@ pub(super) mod sidebar {
             .with_margin_bottom(10.)
             .finish(),
         );
-        // Varp: a session card lists its details (session, effort, context, cost, time) above
+        // Zarp: a session card lists its details (session, effort, context, cost, time) above
         // the limit windows; they switch over mid-morph, like the captions.
         let details = if t >= 0.5 { &to.details } else { &from.details };
         for (index, (label, value)) in details.iter().enumerate() {
@@ -12068,7 +12068,7 @@ pub(in crate::workspace::view) mod working_rings {
 /// - Codex logs a `rate_limits` object with each model response into its session files
 ///   (`<CODEX_HOME>/sessions/YYYY/MM/DD/rollout-*.jsonl`).
 /// - Claude Code hands its plan limits only to its status line (no hook gets them). Harp's status
-///   line command stores that input in `~/.varp/claude-statusline.json`
+///   line command stores that input in `~/.zarp/claude-statusline.json`
 ///   ([`CLAUDE_STATUS_LINE_COMMAND`]).
 ///
 /// How this can go wrong, and the test that pins each case:
@@ -12089,19 +12089,21 @@ pub(in crate::workspace::view) mod limit_sources {
 
     /// Where Harp's status line command leaves Claude Code's status line input.
     pub(in crate::workspace::view) fn claude_status_file(home: &Path) -> PathBuf {
-        home.join(".varp").join("claude-statusline.json")
+        home.join(".zarp").join("claude-statusline.json")
     }
 
-    /// Varp: the status line command set for Claude Code runs a script ([`CLAUDE_STATUS_LINE_SCRIPT`]
+    /// Zarp: the status line command set for Claude Code runs a script ([`CLAUDE_STATUS_LINE_SCRIPT`]
     /// at [`claude_status_script`]), which stores the input and prints nothing, so the status line
     /// stays empty.
     pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_COMMAND: &str =
-        r#"sh "$HOME/.varp/claude-statusline.sh""#;
+        r#"sh "$HOME/.zarp/claude-statusline.sh""#;
 
-    /// Harp's status line command, and Varp's before the script. Either gives way to the script.
-    pub(in crate::workspace::view) const KNOWN_STATUS_LINE_COMMANDS: [&str; 2] = [
+    /// Harp's status line command, then Varp's (Zarp's name before the rename) before and after
+    /// the script. Each gives way to Zarp's script.
+    pub(in crate::workspace::view) const KNOWN_STATUS_LINE_COMMANDS: [&str; 3] = [
         r#"mkdir -p "$HOME/.harp" && cat > "$HOME/.harp/claude-statusline.json.$$" && mv -f "$HOME/.harp/claude-statusline.json.$$" "$HOME/.harp/claude-statusline.json""#,
         r#"mkdir -p "$HOME/.varp" && cat > "$HOME/.varp/claude-statusline.json.$$" && mv -f "$HOME/.varp/claude-statusline.json.$$" "$HOME/.varp/claude-statusline.json""#,
+        r#"sh "$HOME/.varp/claude-statusline.sh""#,
     ];
 
     /// The script: one file per session (the sidebar's badges and cards) and the shared file
@@ -12109,10 +12111,10 @@ pub(in crate::workspace::view) mod limit_sources {
     /// a file while several sessions update at once. Session files older than a week are
     /// removed.
     pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_SCRIPT: &str = r#"#!/bin/sh
-# Varp: stores Claude Code's status line input and prints nothing, so the status line stays
-# empty. Varp reads these files for the usage gauges and the sessions' model badges.
+# Zarp: stores Claude Code's status line input and prints nothing, so the status line stays
+# empty. Zarp reads these files for the usage gauges and the sessions' model badges.
 input=$(cat)
-dir="$HOME/.varp"
+dir="$HOME/.zarp"
 mkdir -p "$dir/claude-statusline"
 store() { printf '%s\n' "$input" > "$1.$$" && mv -f "$1.$$" "$1"; }
 store "$dir/claude-statusline.json"
@@ -12127,15 +12129,15 @@ exit 0
 
     /// The marker's content once the script is in place; an older marker (empty) means the
     /// inline command of Harp's days, to be replaced once.
-    const STATUS_LINE_VERSION: &str = "2";
+    const STATUS_LINE_VERSION: &str = "3";
 
     pub(in crate::workspace::view) fn claude_status_script(home: &Path) -> PathBuf {
-        home.join(".varp").join("claude-statusline.sh")
+        home.join(".zarp").join("claude-statusline.sh")
     }
 
     /// Where the script leaves one file per Claude Code session, named by session id.
     pub(in crate::workspace::view) fn claude_sessions_dir(home: &Path) -> PathBuf {
-        home.join(".varp").join("claude-statusline")
+        home.join(".zarp").join("claude-statusline")
     }
 
     /// What was read last, so unchanged files are not parsed again on every refresh.
@@ -12143,11 +12145,11 @@ exit 0
     pub(in crate::workspace::view) struct Cache {
         codex: Option<(PathBuf, SystemTime, Option<Value>)>,
         claude: Option<(SystemTime, Option<Value>)>,
-        /// Varp: per session file, its write time and parsed content.
+        /// Zarp: per session file, its write time and parsed content.
         sessions: HashMap<PathBuf, (SystemTime, Option<Value>)>,
     }
 
-    /// Varp: every session file, keyed by session id, the status line input as written plus
+    /// Zarp: every session file, keyed by session id, the status line input as written plus
     /// `_ts`, the file's write time in epoch seconds (the reading's age, for staleness).
     pub(in crate::workspace::view) fn claude_sessions(
         home: &Path,
@@ -12222,15 +12224,78 @@ exit 0
         std::fs::metadata(path).ok()?.modified().ok()
     }
 
+    /// Zarp: Claude Code's theme `custom:harp-ceramique`, rewritten dark for Zarp's night purple
+    /// terminal: the user's prompts sit on a violet band, the input border is pink.
+    pub(in crate::workspace::view) const CLAUDE_THEME: &str = r#"{
+  "name": "Zarp Céramique nuit",
+  "base": "dark",
+  "overrides": {
+    "userMessageBackground": "rgb(79, 50, 144)",
+    "userMessageBackgroundHover": "rgb(96, 64, 168)",
+    "promptBorder": "rgb(255, 0, 130)",
+    "promptBorderShimmer": "rgb(255, 140, 196)",
+    "bashMessageBackgroundColor": "rgb(58, 37, 102)",
+    "memoryBackgroundColor": "rgb(58, 37, 102)",
+    "permission": "rgb(255, 95, 174)",
+    "suggestion": "rgb(181, 156, 255)"
+  }
+}
+"#;
+    const CLAUDE_THEME_VERSION: &str = "2";
+    /// Theme names Zarp may replace: Harp's light theme, Varp's (Zarp's name before the rename)
+    /// and Zarp's own.
+    const KNOWN_CLAUDE_THEME_NAMES: [&str; 3] = [
+        "Harp Céramique",
+        "Varp Céramique nuit",
+        "Zarp Céramique nuit",
+    ];
+
+    /// Writes [`CLAUDE_THEME`] to `~/.claude/themes/harp-ceramique.json` once per theme version,
+    /// when the file is missing or holds Harp's or Zarp's theme. A theme the user renamed, a file
+    /// that does not parse, and a missing `~/.claude` are left alone. Claude Code's settings are
+    /// not touched: the theme applies where the user already chose `custom:harp-ceramique`.
+    pub(in crate::workspace::view) fn ensure_claude_theme(home: &Path) {
+        let claude = home.join(".claude");
+        if !claude.is_dir() {
+            return;
+        }
+        let marker = home.join(".zarp").join("claude-theme.installed");
+        if std::fs::read_to_string(&marker)
+            .is_ok_and(|version| version.trim() == CLAUDE_THEME_VERSION)
+        {
+            return;
+        }
+        let path = claude.join("themes").join("harp-ceramique.json");
+        let ours = match std::fs::read_to_string(&path) {
+            Ok(text) => serde_json::from_str::<Value>(&text)
+                .ok()
+                .is_some_and(|theme| {
+                    theme
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .is_some_and(|name| KNOWN_CLAUDE_THEME_NAMES.contains(&name))
+                }),
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        };
+        if ours
+            && (std::fs::create_dir_all(claude.join("themes")).is_err()
+                || std::fs::write(&path, CLAUDE_THEME).is_err())
+        {
+            return;
+        }
+        let _ = std::fs::create_dir_all(home.join(".zarp"));
+        let _ = std::fs::write(&marker, CLAUDE_THEME_VERSION);
+    }
+
     /// Marks that Harp set Claude Code's status line once, so a status line the user took out
     /// again stays out.
     fn status_line_marker(home: &Path) -> PathBuf {
-        home.join(".varp").join("claude-statusline.installed")
+        home.join(".zarp").join("claude-statusline.installed")
     }
 
-    /// Sets Varp's status line in Claude Code's user settings, once per script version, when
+    /// Sets Zarp's status line in Claude Code's user settings, once per script version, when
     /// Claude Code is set up: added when there is no status line, put in place of Harp's or of
-    /// Varp's older command. A status line of the user's own, a settings file that does not
+    /// Zarp's older command. A status line of the user's own, a settings file that does not
     /// parse, and a missing `~/.claude` are left alone. Edits the file as text, so the rest keeps
     /// its order and formatting.
     pub(in crate::workspace::view) fn ensure_claude_status_line(home: &Path) {
@@ -12264,7 +12329,7 @@ exit 0
         let updated = with_status_line(current.as_deref())
             .or_else(|| current.as_deref().and_then(replacing_status_line));
         let mark = || {
-            let _ = std::fs::create_dir_all(home.join(".varp"));
+            let _ = std::fs::create_dir_all(home.join(".zarp"));
             let _ = std::fs::write(&marker, STATUS_LINE_VERSION);
         };
         let Some(updated) = updated else {
@@ -12272,7 +12337,7 @@ exit 0
             mark();
             return;
         };
-        let temp = claude.join("settings.json.varp-tmp");
+        let temp = claude.join("settings.json.zarp-tmp");
         if std::fs::write(&temp, updated).is_ok() && std::fs::rename(&temp, &settings).is_ok() {
             mark();
             log::info!(
@@ -12287,7 +12352,7 @@ exit 0
         if std::fs::read_to_string(&path).is_ok_and(|text| text == CLAUDE_STATUS_LINE_SCRIPT) {
             return true;
         }
-        if std::fs::create_dir_all(home.join(".varp")).is_err()
+        if std::fs::create_dir_all(home.join(".zarp")).is_err()
             || std::fs::write(&path, CLAUDE_STATUS_LINE_SCRIPT).is_err()
         {
             return false;
@@ -12300,7 +12365,7 @@ exit 0
         true
     }
 
-    /// `settings` with Harp's or Varp's older status line command swapped for the script's, as
+    /// `settings` with Harp's or Zarp's older status line command swapped for the script's, as
     /// text. `None` when the file has no status line, one of the user's own, or the command's
     /// text cannot be found exactly once.
     pub(in crate::workspace::view) fn replacing_status_line(settings: &str) -> Option<String> {
@@ -12617,16 +12682,18 @@ exit 0
         }
 
         #[test]
-        fn harps_status_line_gives_way_to_varps_script() {
-            let harp = serde_json::to_string(KNOWN_STATUS_LINE_COMMANDS[0]).unwrap();
-            let settings = format!(
-                "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": {harp}}},\n  \"model\": \"opus\"\n}}\n"
-            );
-            let updated = replacing_status_line(&settings).unwrap();
-            let parsed: Value = serde_json::from_str(&updated).unwrap();
-            assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
-            assert_eq!(parsed["model"], "opus");
-            assert!(updated.contains("\n  \"model\": \"opus\"\n"));
+        fn older_status_lines_give_way_to_zarps_script() {
+            for known in KNOWN_STATUS_LINE_COMMANDS {
+                let older = serde_json::to_string(known).unwrap();
+                let settings = format!(
+                    "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": {older}}},\n  \"model\": \"opus\"\n}}\n"
+                );
+                let updated = replacing_status_line(&settings).unwrap();
+                let parsed: Value = serde_json::from_str(&updated).unwrap();
+                assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
+                assert_eq!(parsed["model"], "opus");
+                assert!(updated.contains("\n  \"model\": \"opus\"\n"));
+            }
             // A status line of the user's own is not touched.
             let own = r#"{"statusLine": {"type": "command", "command": "my-status"}}"#;
             assert_eq!(replacing_status_line(own), None);
@@ -12744,7 +12811,7 @@ pub(in crate::workspace::view) mod limit_rings {
     }
 
     impl Ring {
-        /// Varp: Claude's ring is pink, every other provider's violet.
+        /// Zarp: Claude's ring is pink, every other provider's violet.
         fn is_claude(&self) -> bool {
             self.name.to_ascii_lowercase().contains("claude")
         }
@@ -12797,7 +12864,7 @@ pub(in crate::workspace::view) mod limit_rings {
 
         /// The 20 px double ring as SVG (geometry from LimitsRing.dc.html).
         fn svg(&self, dark: bool) -> String {
-            // Varp: the week ring is lilac, the 5 hour ring the provider's colour (Claude pink,
+            // Zarp: the week ring is lilac, the 5 hour ring the provider's colour (Claude pink,
             // Codex violet); hot, the inner ring takes the ink.
             let claude = self.is_claude();
             let (track, track_opacity, outer, inner, ink) = if dark {
@@ -12952,13 +13019,13 @@ pub(in crate::workspace::view) mod limit_rings {
     #[derive(Clone, Debug, PartialEq)]
     pub(in crate::workspace::view) struct Card {
         pub name: String,
-        /// Varp: a session card's lines (label, value) above the windows; empty for a ring.
+        /// Zarp: a session card's lines (label, value) above the windows; empty for a ring.
         pub details: Vec<(String, String)>,
         /// The 5 hours, then the week.
         pub windows: [CardWindow; 2],
     }
 
-    /// Varp: what one Claude Code session's status line input says about it: the model, and
+    /// Zarp: what one Claude Code session's status line input says about it: the model, and
     /// what the badge and the card show. Parsed from the session's file (`limit_sources::
     /// claude_sessions`), whose `_ts` is the reading's age.
     #[derive(Clone, Debug, PartialEq)]
@@ -12977,7 +13044,7 @@ pub(in crate::workspace::view) mod limit_rings {
     }
 
     impl SessionReading {
-        /// `None` without a model name (an input Varp does not know).
+        /// `None` without a model name (an input Zarp does not know).
         pub(in crate::workspace::view) fn parse(value: &Value, now: f64) -> Option<Self> {
             let model = value
                 .pointer("/model/display_name")
@@ -13168,7 +13235,7 @@ pub(in crate::workspace::view) mod limit_rings {
         json: Option<String>,
         /// `None` hides the footer row (integration off, or no provider to show).
         pub rings: Option<Vec<Ring>>,
-        /// Varp: the Claude Code sessions with a status line file, by session id.
+        /// Zarp: the Claude Code sessions with a status line file, by session id.
         pub sessions: HashMap<String, SessionReading>,
         /// One per ring, in ring order.
         pub mouse_states: Vec<MouseStateHandle>,
@@ -13203,6 +13270,7 @@ pub(in crate::workspace::view) mod limit_rings {
                 self.status_line_checked = true;
                 if let Some(home) = dirs::home_dir() {
                     limit_sources::ensure_claude_status_line(&home);
+                    limit_sources::ensure_claude_theme(&home);
                 }
             }
             // Harp's own readings first; an entry of the file under the same key replaces one.
@@ -13238,7 +13306,7 @@ pub(in crate::workspace::view) mod limit_rings {
             if self.mouse_states.len() != count {
                 self.mouse_states.resize_with(count, Default::default);
             }
-            // Varp: the sessions' own files, for the rows' badges.
+            // Zarp: the sessions' own files, for the rows' badges.
             let sessions: HashMap<String, SessionReading> = match (enabled(ctx), dirs::home_dir()) {
                 (true, Some(home)) => limit_sources::claude_sessions(&home, &mut self.sources, now)
                     .iter()
@@ -13316,9 +13384,9 @@ pub(in crate::workspace::view) mod limit_rings {
             assert_eq!(reading.usage(SessionBadge::Model), None);
             assert_eq!(reading.usage(SessionBadge::Off), None);
             assert!(!reading.hot() && !reading.stale);
-            let card = reading.card("varp");
+            let card = reading.card("zarp");
             assert_eq!(card.name, "Fable 5.1");
-            assert_eq!(card.details[0], ("Session".to_owned(), "varp".to_owned()));
+            assert_eq!(card.details[0], ("Session".to_owned(), "zarp".to_owned()));
             assert_eq!(card.details[1], ("Effort".to_owned(), "High".to_owned()));
             assert_eq!(
                 card.details[2],

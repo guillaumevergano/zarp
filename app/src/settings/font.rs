@@ -101,7 +101,7 @@ define_settings_group!(FontSettings,
         },
         enforce_minimum_contrast: EnforceMinimumContrast {
             type: EnforceMinimumContrastEnum,
-            // Varp: every foreground, named or not, is lifted to readable contrast on the night
+            // Zarp: every foreground, named or not, is lifted to readable contrast on the night
             // purple background (Claude Code's greys and dark blues included).
             default: EnforceMinimumContrastEnum::Always,
             supported_platforms: SupportedPlatforms::ALL,

@@ -14,8 +14,8 @@ use crate::themes::theme::{RespectSystemTheme, SelectedSystemThemes, ThemeKind};
 define_settings_group!(ThemeSettings, settings: [
     theme_kind: Theme {
         type: ThemeKind,
-        // Varp: new users start on the "Céramique violet nuit" theme (docs/design/DESIGN.md).
-        // Warp overrides this in SettingsInitializer for logged-in new users; Varp has no login.
+        // Zarp: new users start on the "Céramique violet nuit" theme (docs/design/DESIGN.md).
+        // Warp overrides this in SettingsInitializer for logged-in new users; Zarp has no login.
         default: ThemeKind::CeramiqueNuit,
         supported_platforms: SupportedPlatforms::ALL,
         sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),

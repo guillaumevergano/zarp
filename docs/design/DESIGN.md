@@ -1,6 +1,6 @@
-# VARP — Design « Céramique violet nuit » (A3)
+# ZARP — Design « Céramique violet nuit » (A3)
 
-Référence visuelle : `maquette-a3.html` (ouvrir dans un navigateur). Ce document décrit ce qu'il faut reproduire dans l'interface native de VARP (Rust / `warpui`). La maquette est une cible visuelle, pas du code à porter tel quel.
+Référence visuelle : `maquette-a3.html` (ouvrir dans un navigateur). Ce document décrit ce qu'il faut reproduire dans l'interface native de ZARP (Rust / `warpui`). La maquette est une cible visuelle, pas du code à porter tel quel.
 
 ## Principe
 
@@ -80,6 +80,6 @@ Référence visuelle : `maquette-a3.html` (ouvrir dans un navigateur). Ce docume
 
 ## Ce qui dépend de quoi
 
-- **Couleurs du terminal** (fond, texte, couleurs ANSI) : réglables par un thème, voir `varp_ceramique_nuit.yaml`, intégré à Varp comme thème par défaut (`ThemeKind::CeramiqueNuit`) ; le fichier reste utilisable tel quel dans `~/.varp/themes/`.
-- **Panneau latéral, groupes par état, carte Limites** : code de VARP (vertical tabs).
-- **Cartes d'outils, bulles, zone de saisie** : l'affichage vient de Claude Code lui-même dans le terminal. Les reproduire suppose que VARP détecte et re-rende la sortie de l'agent, ce qui est un chantier à part. À traiter en dernier.
+- **Couleurs du terminal** (fond, texte, couleurs ANSI) : réglables par un thème, voir `zarp_ceramique_nuit.yaml`, intégré à Zarp comme thème par défaut (`ThemeKind::CeramiqueNuit`) ; le fichier reste utilisable tel quel dans `~/.zarp/themes/`.
+- **Panneau latéral, groupes par état, carte Limites** : code de ZARP (vertical tabs).
+- **Cartes d'outils, bulles, zone de saisie** : l'affichage vient de Claude Code lui-même dans le terminal. Les reproduire suppose que ZARP détecte et re-rende la sortie de l'agent, ce qui est un chantier à part. À traiter en dernier.

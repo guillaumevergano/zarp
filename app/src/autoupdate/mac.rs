@@ -43,7 +43,7 @@ const PERMISSIONS_TMP_FILE_NAME: &str = "permission_test";
 
 // Harp (the Oss channel) publishes its signed DMGs as GitHub release assets.
 const HARP_LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/guillaumevergano/varp/releases/latest";
+    "https://api.github.com/repos/guillaumevergano/zarp/releases/latest";
 
 // Team of the Developer ID that signs Harp releases ("Renderei Martin GmbH").
 const HARP_APPLE_TEAM_ID: &str = "423S87ZC86";
@@ -352,7 +352,7 @@ async fn verify_code_signature(component: &str, path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Fetches the latest Harp release from GitHub, with the URL of its `Varp-<version>.dmg` asset.
+/// Fetches the latest Harp release from GitHub, with the URL of its `Zarp-<version>.dmg` asset.
 ///
 /// Everything after this (download, signature check, bundle swap, relaunch) is the same pipeline
 /// Warp's channels use.
@@ -366,7 +366,7 @@ pub(super) async fn fetch_latest_github_release(
         .get(HARP_LATEST_RELEASE_URL)
         .header("Accept", "application/vnd.github+json")
         // GitHub's API rejects requests without a User-Agent.
-        .header("User-Agent", concat!("Varp/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("Zarp/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(30))
         .send()
         .await?
@@ -378,8 +378,8 @@ pub(super) async fn fetch_latest_github_release(
     let dmg = release
         .assets
         .into_iter()
-        .find(|asset| asset.name.starts_with("Varp-") && asset.name.ends_with(".dmg"))
-        .with_context(|| format!("Release {} has no Varp-*.dmg asset", release.tag_name))?;
+        .find(|asset| asset.name.starts_with("Zarp-") && asset.name.ends_with(".dmg"))
+        .with_context(|| format!("Release {} has no Zarp-*.dmg asset", release.tag_name))?;
     log::info!(
         "Latest Harp release is {} at {}",
         release.tag_name,
@@ -802,8 +802,8 @@ fn app_name_prefix(channel: Channel) -> &'static str {
         Channel::Local => "warp",
         Channel::Integration => "integration",
         Channel::Dev => "WarpDev",
-        // Harp's DMG holds `Varp.app`; the executable inside keeps the `warp-oss` name.
-        Channel::Oss => "Varp",
+        // Harp's DMG holds `Zarp.app`; the executable inside keeps the `warp-oss` name.
+        Channel::Oss => "Zarp",
     }
 }
 

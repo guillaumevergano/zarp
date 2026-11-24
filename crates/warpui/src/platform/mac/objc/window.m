@@ -279,7 +279,7 @@ static BOOL uses_framed_sidebar_layout(NSWindow *window) {
 // sidebar layout sits the lights 20 px in (the 12 px circle inside its 14 px button), level with
 // the sidebar's 20 px text inset.
 static CGFloat traffic_light_x(NSWindow *window, NSUInteger index) {
-    // Varp: 26 px keeps the lights inside the panel's rounded corner (12 px inset, 18 px radius).
+    // Zarp: 26 px keeps the lights inside the panel's rounded corner (12 px inset, 18 px radius).
     CGFloat leftMargin = uses_framed_sidebar_layout(window) ? 26.0 : 12.0;
     return leftMargin + index * (TRAFFIC_LIGHT_SIZE + TRAFFIC_LIGHT_SPACING);
 }
@@ -1026,7 +1026,7 @@ void set_framed_sidebar_layout(id window, BOOL framed, uint8 minimumBlurRadiusPi
         if (!framed || glass.superview == warpWindow.contentView.superview) return;
     }
     warpWindow.framedSidebarLayout = framed;
-    // Varp: the framed window floats without AppKit's shadow and the hairline it draws.
+    // Zarp: the framed window floats without AppKit's shadow and the hairline it draws.
     warpWindow.hasShadow = !framed;
     // Only a non-opaque window lets the glass under the content show. Its background stays the
     // near-clear color of init_warp_nswindow: a fully clear one gave the framed window the shadow
@@ -1485,7 +1485,7 @@ static void layout_working_rings(WarpRingOverlayView *overlay, const double *rec
     [CATransaction setDisableActions:YES];
     NSArray<CALayer *> *holders = [[host.sublayers copy] autorelease] ?: @[];
     CGFloat height = overlay.bounds.size.height;
-    // Varp: the working arc is the design's pink (#FF0082), lighter (#FF8CC4) on the dark sidebar.
+    // Zarp: the working arc is the design's pink (#FF0082), lighter (#FF8CC4) on the dark sidebar.
     CGColorRef color = dark ? CGColorCreateSRGB(0xFF / 255.0, 0x8C / 255.0, 0xC4 / 255.0, 1.0)
                             : CGColorCreateSRGB(0xFF / 255.0, 0x00 / 255.0, 0x82 / 255.0, 1.0);
     CGFloat scale = nsWindow ? nsWindow.backingScaleFactor : 2.0;

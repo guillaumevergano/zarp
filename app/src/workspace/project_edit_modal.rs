@@ -1,4 +1,4 @@
-//! Varp: the modal that edits a favourite project or one of its apps: name, emoji and the
+//! Zarp: the modal that edits a favourite project or one of its apps: name, emoji and the
 //! address of its local site. Tab moves between the fields, Enter saves, Escape cancels.
 
 use warp_editor::editor::NavigationKey;

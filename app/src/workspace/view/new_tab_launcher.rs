@@ -1,4 +1,4 @@
-//! Varp: the page a new tab (⌘T, the sidebar's "+") opens on: the git repositories recently
+//! Zarp: the page a new tab (⌘T, the sidebar's "+") opens on: the git repositories recently
 //! worked in, newest first, to open in one click. It fills the terminal card until a repository is
 //! picked or Escape asks for a plain shell. Typing filters the list; ↑ ↓ move the selection,
 //! Enter opens a terminal in the repository, ⌘Enter opens it with Claude.
@@ -418,7 +418,7 @@ impl View for NewTabLauncher {
             .with_child(Container::new(filter).with_margin_bottom(10.).finish());
         if entries.is_empty() {
             let message = if self.entries.is_empty() {
-                "No recent projects yet. Repositories you open in Varp will show up here."
+                "No recent projects yet. Repositories you open in Zarp will show up here."
             } else {
                 "No project matches."
             };

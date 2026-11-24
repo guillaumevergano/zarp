@@ -196,16 +196,16 @@
                 install -Dm644 LICENSE-AGPL "$out/share/licenses/warp-terminal-experimental/LICENSE-AGPL"
                 install -Dm644 LICENSE-MIT "$out/share/licenses/warp-terminal-experimental/LICENSE-MIT"
 
-                install -Dm644 app/channels/oss/com.guillaumevergano.Varp.desktop \
-                  "$out/share/applications/com.guillaumevergano.Varp.desktop"
-                substituteInPlace "$out/share/applications/com.guillaumevergano.Varp.desktop" \
+                install -Dm644 app/channels/oss/com.guillaumevergano.Zarp.desktop \
+                  "$out/share/applications/com.guillaumevergano.Zarp.desktop"
+                substituteInPlace "$out/share/applications/com.guillaumevergano.Zarp.desktop" \
                   --replace-fail "Exec=warp-terminal-oss %U" "Exec=warp-terminal-experimental %U"
 
                 for size in 16x16 32x32 64x64 128x128 256x256 512x512; do
                   icon="app/channels/oss/icon/no-padding/$size.png"
                   if [ -f "$icon" ]; then
                     install -Dm644 "$icon" \
-                      "$out/share/icons/hicolor/$size/apps/com.guillaumevergano.Varp.png"
+                      "$out/share/icons/hicolor/$size/apps/com.guillaumevergano.Zarp.png"
                   fi
                 done
 

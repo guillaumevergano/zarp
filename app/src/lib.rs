@@ -5,7 +5,7 @@
 /// A macro rather than a const so `concat!` can build the menu labels at compile time.
 macro_rules! app_display_name {
     () => {
-        "Varp"
+        "Zarp"
     };
 }
 
@@ -102,6 +102,8 @@ mod undo_close;
 mod uri;
 mod user_config;
 pub mod util;
+#[cfg(target_os = "macos")]
+pub mod varp_migration;
 mod view_components;
 mod vim_registers;
 mod voice;

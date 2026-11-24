@@ -125,7 +125,7 @@ pub enum AutoCloudHandoffTrigger {
     Uri,
 }
 
-/// Varp: a row of the sidebar's "Projects" section: a project, or one of its apps.
+/// Zarp: a row of the sidebar's "Projects" section: a project, or one of its apps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ProjectRef {
     pub project: usize,
@@ -883,7 +883,7 @@ pub enum WorkspaceAction {
     ShowHoaOnboardingFlow,
     /// Open the "New worktree" modal for creating a reusable worktree tab config.
     OpenNewWorktreeModal,
-    /// Varp: favourite projects in the sidebar (`appearance.vertical_tabs.favourite_projects`).
+    /// Zarp: favourite projects in the sidebar (`appearance.vertical_tabs.favourite_projects`).
     /// Open a tab in the project's (or app's) folder.
     OpenFavouriteProject {
         target: ProjectRef,
