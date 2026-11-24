@@ -600,7 +600,7 @@ const TAB_BAR_PILL_WIDTH: f32 = 100.;
 const PILL_FONT_SIZE: f32 = 12.;
 // We use the word "Warp" in the Update Ready button to make it obvious that the terminal is Warp.
 // This can lead to free advertising when users screen-share Warp when an update is available.
-const UPDATE_READY_TEXT: &str = "Update Varp";
+const UPDATE_READY_TEXT: &str = "Update Zarp";
 
 const TAB_BAR_OVERFLOW_MENU_WIDTH: f32 = 300.;
 
@@ -1134,14 +1134,14 @@ pub struct Workspace {
         Option<PendingSessionConfigTabConfigChipTutorial>,
     onboarding_tutorial_deferred_by_modal: Option<DeferredOnboardingTutorial>,
     new_worktree_modal: ModalViewState<Modal<NewWorktreeModal>>,
-    /// Varp: the editor of a favourite project's dev server command, and the project it edits.
+    /// Zarp: the editor of a favourite project's dev server command, and the project it edits.
     project_edit_modal:
         ModalViewState<Modal<crate::workspace::project_edit_modal::ProjectEditModal>>,
     project_edit_modal_target: Option<ProjectRef>,
-    /// Varp: the recent-projects page a new tab opens on, and the tab (its pane group) showing it.
+    /// Zarp: the recent-projects page a new tab opens on, and the tab (its pane group) showing it.
     new_tab_launcher: ViewHandle<new_tab_launcher::NewTabLauncher>,
     new_tab_launcher_tab: Option<EntityId>,
-    /// Varp: the next worktree opened from the "New worktree" modal also starts `claude`.
+    /// Zarp: the next worktree opened from the "New worktree" modal also starts `claude`.
     pending_worktree_claude: bool,
     close_session_confirmation_dialog: ViewHandle<CloseSessionConfirmationDialog>,
     rewind_confirmation_dialog: ViewHandle<RewindConfirmationDialog>,
@@ -2361,7 +2361,7 @@ impl Workspace {
         ModalViewState::new(modal)
     }
 
-    /// Varp: the modal that edits a favourite project's dev server command.
+    /// Zarp: the modal that edits a favourite project's dev server command.
     fn build_project_edit_modal(
         ctx: &mut ViewContext<Self>,
     ) -> ModalViewState<Modal<crate::workspace::project_edit_modal::ProjectEditModal>> {
@@ -4090,7 +4090,7 @@ impl Workspace {
                 self.limit_rings.refresh(ctx);
                 ctx.notify();
             }
-            // Varp: the palette is re-read on the next render; the glass follows it there.
+            // Zarp: the palette is re-read on the next render; the glass follows it there.
             TabSettingsChangedEvent::SidebarScheme { .. }
             | TabSettingsChangedEvent::FavouriteProjects { .. }
             | TabSettingsChangedEvent::SessionBadge { .. } => ctx.notify(),
@@ -6133,7 +6133,7 @@ impl Workspace {
         ctx.notify();
     }
 
-    /// Varp: the framed sidebar renames in a white field (`sidebar::rename_field`), so the
+    /// Zarp: the framed sidebar renames in a white field (`sidebar::rename_field`), so the
     /// editor takes the sidebar's ink there; elsewhere it keeps the theme's text colours.
     fn style_rename_editor(&self, editor: &ViewHandle<EditorView>, ctx: &mut ViewContext<Self>) {
         let colors = if self.uses_framed_sidebar_layout(ctx) {
@@ -8609,7 +8609,7 @@ impl Workspace {
                         .into_item(),
                 ),
                 AutoupdateStage::UnableToUpdateToNewVersion { .. } => menu_items.push(
-                    MenuItemFields::new("Update Varp manually")
+                    MenuItemFields::new("Update Zarp manually")
                         .with_on_select_action(WorkspaceAction::DownloadNewVersion)
                         .into_item(),
                 ),
@@ -10376,7 +10376,7 @@ impl Workspace {
                     ) =>
                 {
                     items.push(
-                        MenuItemFields::new("Update and relaunch Varp")
+                        MenuItemFields::new("Update and relaunch Zarp")
                             .with_on_select_action(WorkspaceAction::ApplyUpdate)
                             .with_override_text_color(appearance.theme().ansi_fg_red())
                             .into_item(),
@@ -10399,7 +10399,7 @@ impl Workspace {
                     ) =>
                 {
                     items.push(
-                        MenuItemFields::new("Update Varp manually")
+                        MenuItemFields::new("Update Zarp manually")
                             .with_on_select_action(WorkspaceAction::DownloadNewVersion)
                             .with_override_text_color(appearance.theme().ansi_fg_red())
                             .into_item(),
@@ -11595,7 +11595,7 @@ impl Workspace {
         ctx.notify();
     }
 
-    // ---- Varp: favourite projects ------------------------------------------------------------
+    // ---- Zarp: favourite projects ------------------------------------------------------------
 
     fn favourite_projects(
         ctx: &AppContext,
@@ -11726,7 +11726,7 @@ impl Workspace {
         );
     }
 
-    /// Varp: shows the recent-projects page in the active tab (only in the framed layout, where
+    /// Zarp: shows the recent-projects page in the active tab (only in the framed layout, where
     /// it fills the terminal card).
     fn open_new_tab_launcher(&mut self, ctx: &mut ViewContext<Self>) {
         if !self.uses_framed_sidebar_layout(ctx) {
@@ -11778,7 +11778,7 @@ impl Workspace {
         ctx.notify();
     }
 
-    /// Varp: a terminal entered a git repository: it goes to the top of the history the
+    /// Zarp: a terminal entered a git repository: it goes to the top of the history the
     /// recent-projects page lists.
     fn record_recent_repository(
         &self,
@@ -11864,7 +11864,7 @@ impl Workspace {
         ctx.notify();
     }
 
-    /// What Varp runs to start Claude (`integrations.claude_command`), "claude" if left empty.
+    /// What Zarp runs to start Claude (`integrations.claude_command`), "claude" if left empty.
     fn claude_command(ctx: &AppContext) -> String {
         let command = TabSettings::as_ref(ctx)
             .claude_command
@@ -12142,7 +12142,7 @@ impl Workspace {
 
         match toml::from_str::<crate::tab_configs::TabConfig>(&toml_content) {
             Ok(mut tab_config) => {
-                // Varp: opened from a favourite project, the worktree's tab goes on to start
+                // Zarp: opened from a favourite project, the worktree's tab goes on to start
                 // `claude` (in memory only; the saved config stays a plain worktree).
                 if std::mem::take(&mut self.pending_worktree_claude) {
                     for pane in tab_config.panes.iter_mut() {
@@ -14380,7 +14380,7 @@ impl Workspace {
         }
     }
 
-    /// Varp: a tab in `path` from the ⌘T page or the sidebar's projects. Unlike "Open
+    /// Zarp: a tab in `path` from the ⌘T page or the sidebar's projects. Unlike "Open
     /// Repository" it skips Warp's project setup (indexing, the "Enable … support" prompt).
     fn open_project_folder(&mut self, path: &str, ctx: &mut ViewContext<Self>) {
         let path_buf = PathBuf::from(path);
@@ -22803,7 +22803,7 @@ impl Workspace {
         _ctx: &AppContext,
     ) -> Container {
         // Inner padding keeps the content's square corners inside the rounding (an inset of
-        // 0.3 × radius clears the arc). Varp: the same on both sides, so the terminal's text
+        // 0.3 × radius clears the arc). Zarp: the same on both sides, so the terminal's text
         // (its own padding is 16) sits 22 px from either edge.
         let inner_padding = (FRAMED_CARD_CORNER_RADIUS * 0.3).ceil();
         let content = if header.is_some() {
@@ -23752,7 +23752,7 @@ impl Workspace {
                         description,
                         secondary_button: None,
                         button: Some(WorkspaceBannerButtonDetails {
-                            text: "Update Varp manually".to_string(),
+                            text: "Update Zarp manually".to_string(),
                             action: WorkspaceAction::DownloadNewVersion,
                             variant: BannerButtonVariant::Outlined,
                             icon: None,
@@ -23777,7 +23777,7 @@ impl Workspace {
                         description,
                         secondary_button: None,
                         button: Some(WorkspaceBannerButtonDetails {
-                            text: "Update Varp manually".to_string(),
+                            text: "Update Zarp manually".to_string(),
                             action: WorkspaceAction::DownloadNewVersion,
                             variant: BannerButtonVariant::Outlined,
                             icon: None,
@@ -28357,7 +28357,7 @@ impl View for Workspace {
             if framed {
                 // The sidebar's surface spans the whole window so the gaps around the card read
                 // as sidebar.
-                // Varp: the design's 48 px grid lies between the tint and the content.
+                // Zarp: the design's 48 px grid lies between the tint and the content.
                 let layered = Stack::new()
                     .with_child(vertical_tabs::sidebar::grid::Grid::new().finish())
                     .with_child(outer)

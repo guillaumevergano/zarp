@@ -1,9 +1,9 @@
-# VARP
+# ZARP
 
-VARP est le fork personnel de Guillaume Vergano (`guillaumevergano` sur GitHub) de
+ZARP est le fork personnel de Guillaume Vergano (`guillaumevergano` sur GitHub) de
 [HARP](https://github.com/dominikmartn/harp), lui-même fork de [Warp](https://github.com/warpdotdev/warp)
 avec un panneau latéral pour les agents Claude Code et Codex. Le dépôt est
-`guillaumevergano/varp` ; le remote `upstream` pointe vers `dominikmartn/harp` pour récupérer
+`guillaumevergano/zarp` ; le remote `upstream` pointe vers `dominikmartn/harp` pour récupérer
 ses évolutions.
 
 Le reste de la documentation de travail est dans `AGENTS.md` (commandes, structure des crates,
@@ -11,17 +11,22 @@ tests) et dans le README de HARP (section « Details for contributors »).
 
 ## Identité
 
-- Nom affiché : **Varp** (`app_display_name!()` dans `app/src/lib.rs`).
-- Bundle id : `com.guillaumevergano.Varp`. Schéma d'URL : `varp://`. Réglages : `~/.varp`.
-  Données (base SQLite, index) : `~/Library/Application Support/com.guillaumevergano.Varp`,
+- Nom affiché : **Zarp** (`app_display_name!()` dans `app/src/lib.rs`).
+- Bundle id : `com.guillaumevergano.Zarp`. Schéma d'URL : `zarp://`. Réglages : `~/.zarp`.
+  Données (base SQLite, index) : `~/Library/Application Support/com.guillaumevergano.Zarp`,
   jamais le conteneur de groupe de Warp (`secure_state_dir` renvoie `None`), sinon macOS
   demande à chaque lancement l'accès « aux données d'autres apps ».
-  Log : `~/Library/Logs/varp.log`. Bundle de dev : `target/debug/bundle/osx/Varp.app`.
+  Log : `~/Library/Logs/zarp.log`. Bundle de dev : `target/debug/bundle/osx/Zarp.app`.
 - Les noms internes restent ceux de Warp : binaire `warp-oss`, noms des crates, variables
   `WARPOSS_*`, options tmux `@warp_*`. Ne pas les renommer.
-- L'auto-updater lit les releases de `guillaumevergano/varp` (asset `Varp-<version>.dmg`).
+- L'auto-updater lit les releases de `guillaumevergano/zarp` (asset `Zarp-<version>.dmg`).
   Sans release publiée, il ne propose rien.
-- Varp cohabite avec Harp et Warp : rien n'est partagé (bundle id, dossier de réglages, log).
+- Zarp cohabite avec Harp et Warp : rien n'est partagé (bundle id, dossier de réglages, log).
+- Ancien nom : **Varp** (jusqu'au 2026-11-24). Au premier lancement, Zarp copie `~/.varp`
+  (sauf `worktrees`), le dossier Application Support et les préférences de
+  `com.guillaumevergano.Varp` (`app/src/varp_migration.rs`), sans rien supprimer. La ligne de
+  statut et le thème Claude Code de Varp sont reconnus et repointés vers Zarp. Le certificat
+  de signature « Varp Dev » reste accepté.
 
 ## Design « Céramique violet nuit »
 
@@ -48,9 +53,9 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
 ## Environnement de build
 
 - Toolchain Rust épinglée par `rust-toolchain.toml` (installée via rustup). `./script/bootstrap`
-  une fois, puis `./script/run` (ou `./script/run --dont-open` puis `open target/debug/bundle/osx/Varp.app`).
+  une fois, puis `./script/run` (ou `./script/run --dont-open` puis `open target/debug/bundle/osx/Zarp.app`).
 - Git LFS est requis (modèles ONNX, fichiers `.pdb`). Les objets sont poussés sur le LFS du
-  dépôt `varp`. Si un `git lfs pull` échoue, ils sont aussi sur Warp :
+  dépôt `zarp`. Si un `git lfs pull` échoue, ils sont aussi sur Warp :
   `git lfs fetch https://github.com/warpdotdev/warp.git main && git lfs checkout`.
 - PowerShell (`pwsh`) est facultatif : presubmit saute le lint PowerShell s'il est absent.
 - État connu au fork (HARP 0.1.6, toolchain 1.92.0) : `cargo fmt --check` signale des écarts
@@ -62,7 +67,7 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
   `test_selecting_rename_from_{tab_group,pane}_context_menu_preserves_editor_focus`,
   `test_toggle_tab_configs_menu_opens_vertical_tabs_panel_and_menu`, ainsi que
   `one_time_modal_model::tests::feature_intro_triggers_for_unseen_feature`. Ces écarts viennent de
-  HARP, pas de VARP ; ne pas les « corriger » dans une branche de fonctionnalité. De même,
+  HARP, pas de ZARP ; ne pas les « corriger » dans une branche de fonctionnalité. De même,
   `script/check_no_inline_test_modules` (première étape de presubmit) échoue sur 12 modules de
   tests inline hérités de HARP (`vertical_tabs.rs`, `tab_grouping.rs`, `haptics.rs`), et
   `cargo clippy -p warp --all-targets --tests -- -D warnings` signale six éléments jamais utilisés
@@ -82,11 +87,11 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    `claude --dangerously-skip-permissions` par défaut, aussi pour « Open with Claude » et les
    worktrees). Chevron pour replier les apps ; emoji devant le nom à la place de l'icône dossier ;
    chips au survol : worktree, et ▶ qui ouvre `dev_url` dans le navigateur par défaut, sans lancer
-   aucune commande (sans adresse : la fenêtre d'édition). Décision du 2026-10-28 : Varp ne lance
+   aucune commande (sans adresse : la fenêtre d'édition). Décision du 2026-10-28 : Zarp ne lance
    pas les serveurs de dev, l'utilisateur les démarre lui-même (via Claude dans chaque projet) ;
    l'ancien champ `dev_command` est lu puis ignoré. Menu clic droit : « Open in a new tab »,
    « Open with Claude », « New worktree with Claude » (fenêtre « New worktree » de Warp, worktree
-   sous `~/.varp/worktrees/<repo>/<branche>`, puis la commande Claude enfilée après `cd`, drapeau
+   sous `~/.zarp/worktrees/<repo>/<branche>`, puis la commande Claude enfilée après `cd`, drapeau
    `pending_worktree_claude`), « Open <adresse> », « Add app… » (projets seulement),
    « Edit project/app… », « Remove ». « Add to projects » dans le menu clic droit d'un onglet du
    panneau (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans
@@ -99,11 +104,11 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    nom donné à la main prend le nom de la racine de son dépôt, sinon de son dossier
    (`sidebar::folder_title`), même quand Claude tourne.
 2. **Modèle et crédits par session** (fait, Claude Code seulement) : la ligne de statut de
-   Claude Code est le script `~/.varp/claude-statusline.sh` (`CLAUDE_STATUS_LINE_SCRIPT` dans
-   `limit_sources`, `vertical_tabs.rs`), posé par Varp qui remplace la commande absente, celle de
-   Harp ou l'ancienne de Varp (jamais une ligne de statut personnelle ; marqueur
-   `~/.varp/claude-statusline.installed` = version). Il écrit `~/.varp/claude-statusline/<session_id>.json`
-   et le fichier partagé de Varp (plus rien pour Harp : l'utilisateur n'utilise que Varp). `limit_rings::State::sessions`
+   Claude Code est le script `~/.zarp/claude-statusline.sh` (`CLAUDE_STATUS_LINE_SCRIPT` dans
+   `limit_sources`, `vertical_tabs.rs`), posé par Zarp qui remplace la commande absente, celle de
+   Harp ou l'ancienne de Zarp (jamais une ligne de statut personnelle ; marqueur
+   `~/.zarp/claude-statusline.installed` = version). Il écrit `~/.zarp/claude-statusline/<session_id>.json`
+   et le fichier partagé de Zarp (plus rien pour Harp : l'utilisateur n'utilise que Zarp). `limit_rings::State::sessions`
    lit les fichiers par session (`SessionReading` : modèle, effort, contexte, coût, durée,
    limites ; périmé après 15 min). Badge après le titre des sessions Claude (lien par le
    `session_id` du plugin de hooks) selon `appearance.vertical_tabs.session_badge`
@@ -113,24 +118,24 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
    modèle » en monospace, et l'état.
    Codex : pas de badge (choix de l'utilisateur). Pas d'API publique pour l'usage d'un abonnement
    Claude : la ligne de statut reste la seule source, décision prise le 2026-10-27.
-   Saisie de Claude (fait) : au bout de la ligne `❯` de Claude Code, deux icônes posées par Varp
+   Saisie de Claude (fait) : au bout de la ligne `❯` de Claude Code, deux icônes posées par Zarp
    (`terminal/view/claude_input_actions.rs`) : corbeille (⌘⇧⌫) qui vide tout le message en
    envoyant Ctrl+K, Ctrl+U, Suppr, ⌫ par ligne (sans interrompre Claude, contrairement à Ctrl+C
    ou Échap-Échap), et stop (⌘.) qui envoie Échap, affiché seulement pendant que Claude
    travaille. La boîte de saisie est repérée dans la sortie du bloc en cours (deux règles `────`,
    ligne `❯ ` sous la première) ; sa ligne est mise en cache à l'affichage
-   (`block_list_element.rs`). Thème Claude Code : Varp réécrit `~/.claude/themes/harp-ceramique.json`
+   (`block_list_element.rs`). Thème Claude Code : Zarp réécrit `~/.claude/themes/harp-ceramique.json`
    en sombre (`CLAUDE_THEME`, prompts sur bande violette `#4F3290`, bordure rose), une fois par
-   version (`~/.varp/claude-theme.installed`), seulement si le fichier manque ou porte le nom
-   « Harp Céramique » ou « Varp Céramique nuit ».
+   version (`~/.zarp/claude-theme.installed`), seulement si le fichier manque ou porte le nom
+   « Harp Céramique » ou « Zarp Céramique nuit ».
 3. **Coffre à clés d'environnement.** Variables d'environnement secrètes stockées dans le
    Trousseau macOS (Keychain), jamais en clair sur disque ni dans les réglages.
-4. **Livraison locale** (fait) : `./script/install_local` compile Varp en release (signature
-   ad hoc) et le copie dans `/Applications/Varp.app` (`--skip-build`, `--no-open`,
-   `VARP_INSTALL_DIR`). Choix de l'utilisateur : pas de DMG ni de notarisation tant qu'il n'y a
+4. **Livraison locale** (fait) : `./script/install_local` compile Zarp en release (signature
+   ad hoc) et le copie dans `/Applications/Zarp.app` (`--skip-build`, `--no-open`,
+   `ZARP_INSTALL_DIR`). Choix de l'utilisateur : pas de DMG ni de notarisation tant qu'il n'y a
    pas de certificat Developer ID ; `script/release_macos` reste là pour ce jour-là.
-   Signature : `script/macos/run` (donc aussi `install_local`) signe avec `VARP_SIGN_IDENTITY`,
-   sinon un certificat « Apple Development », sinon le certificat auto-signé « Varp Dev » du
+   Signature : `script/macos/run` (donc aussi `install_local`) signe avec `ZARP_SIGN_IDENTITY`,
+   sinon un certificat « Apple Development », sinon le certificat auto-signé « Zarp Dev » du
    Trousseau de session (créé le 2026-10-28, non approuvé, ce dont `codesign` n'a pas besoin),
    sinon ad hoc. Une identité stable évite que macOS redemande ses autorisations (« accéder aux
    données d'autres apps », Trousseau) à chaque compilation.

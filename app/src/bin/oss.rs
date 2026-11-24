@@ -13,8 +13,8 @@ fn main() -> Result<()> {
     let mut state = ChannelState::new(
         Channel::Oss,
         ChannelConfig {
-            app_id: AppId::new("com", "guillaumevergano", "Varp"),
-            logfile_name: "varp.log".into(),
+            app_id: AppId::new("com", "guillaumevergano", "Zarp"),
+            logfile_name: "zarp.log".into(),
             server_config: WarpServerConfig::production(),
             oz_config: OzConfig::production(),
             telemetry_config: None,
@@ -22,7 +22,7 @@ fn main() -> Result<()> {
             // Harp's updater reads GitHub releases (see autoupdate::mac); this turns on the
             // update menu items that offer the restart.
             autoupdate_config: Some(AutoupdateConfig {
-                releases_base_url: "https://github.com/guillaumevergano/varp/releases".into(),
+                releases_base_url: "https://github.com/guillaumevergano/zarp/releases".into(),
                 show_autoupdate_menu_items: true,
             }),
             mcp_static_config: None,
@@ -32,6 +32,9 @@ fn main() -> Result<()> {
         state = state.with_additional_features(warp_core::features::DEBUG_FLAGS);
     }
     ChannelState::set(state);
+    // Zarp: the first launch copies the data Varp (the name before the rename) left on disk.
+    #[cfg(target_os = "macos")]
+    warp::varp_migration::run();
 
     warp::run()
 }
@@ -46,15 +49,15 @@ embed_plist::embed_info_plist_bytes!(r#"
     <key>CFBundleDevelopmentRegion</key>
     <string>English</string>
     <key>CFBundleDisplayName</key>
-    <string>Varp</string>
+    <string>Zarp</string>
     <key>CFBundleExecutable</key>
     <string>warp-oss</string>
     <key>CFBundleIdentifier</key>
-    <string>com.guillaumevergano.Varp</string>
+    <string>com.guillaumevergano.Zarp</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Varp</string>
+    <string>Zarp</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -66,7 +69,7 @@ embed_plist::embed_info_plist_bytes!(r#"
     <key>UIDesignRequiresCompatibility</key>
     <true/>
     <key>CFBundleURLTypes</key>
-    <array><dict><key>CFBundleURLName</key><string>Custom App</string><key>CFBundleURLSchemes</key><array><string>varp</string></array></dict></array>
+    <array><dict><key>CFBundleURLName</key><string>Custom App</string><key>CFBundleURLSchemes</key><array><string>zarp</string></array></dict></array>
     <key>NSHumanReadableCopyright</key>
     <string>© 2026, Denver Technologies, Inc</string>
     </dict>

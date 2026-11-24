@@ -630,7 +630,7 @@ pub(super) fn received_referral_reward() -> WarpTheme {
     )
 }
 
-// Varp's own theme, from the "Céramique violet nuit" design (docs/design/DESIGN.md).
+// Zarp's own theme, from the "Céramique violet nuit" design (docs/design/DESIGN.md).
 // Black and bright black are lifted off the #2A1850 background so dim and grey text stays
 // readable.
 const CERAMIQUE_NUIT_NORMAL_COLORS: AnsiColors = AnsiColors::new(
@@ -658,7 +658,7 @@ pub(super) fn ceramique_nuit_colors() -> TerminalColors {
     TerminalColors::new(CERAMIQUE_NUIT_NORMAL_COLORS, CERAMIQUE_NUIT_BRIGHT_COLORS)
 }
 
-/// Varp's default theme: night purple background, white text, pink accent and cursor.
+/// Zarp's default theme: night purple background, white text, pink accent and cursor.
 pub(super) fn ceramique_nuit() -> WarpTheme {
     WarpTheme::new(
         Fill::Solid(ColorU::from_u32(0x2A1850FF)),

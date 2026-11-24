@@ -2763,7 +2763,7 @@ impl BlockListElement {
                 );
             }
 
-            // Varp: remember where Claude Code's `❯` input line is painted, for the trash and
+            // Zarp: remember where Claude Code's `❯` input line is painted, for the trash and
             // stop icons at its end; forget it when the line is not on screen.
             if block.is_active_and_long_running() {
                 let position_id =

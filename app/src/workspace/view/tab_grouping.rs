@@ -1511,7 +1511,7 @@ impl Workspace {
         );
     }
 
-    /// Varp: "Add to projects" at the end of the vertical tabs' tab menu, when the tab's shell
+    /// Zarp: "Add to projects" at the end of the vertical tabs' tab menu, when the tab's shell
     /// is in a folder that is not a favourite project yet.
     pub(super) fn add_sidebar_project_menu_item(
         &self,

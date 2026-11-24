@@ -285,7 +285,7 @@ impl SingletonEntity for AppearanceManager {}
 
 fn load_default_monospace_font_family(ctx: &mut AppContext) -> anyhow::Result<FamilyId> {
     warpui::fonts::Cache::handle(ctx).update(ctx, |font_cache, _| {
-        // Varp: JetBrains Mono (OFL) is the default terminal font; Hack stays bundled for anyone
+        // Zarp: JetBrains Mono (OFL) is the default terminal font; Hack stays bundled for anyone
         // who picks it by name.
         let default_monospace_font_family = font_cache.load_family_from_bytes(
             "JetBrains Mono",

@@ -187,9 +187,9 @@ pub enum TerminalAction {
     KeyboardSelectText(SelectionDirection),
     UserInputSequence(Vec<u8>),
     ControlSequence(Vec<u8>),
-    /// Varp: empties Claude Code's input (the trash icon, ⌘⇧⌫).
+    /// Zarp: empties Claude Code's input (the trash icon, ⌘⇧⌫).
     ClearClaudeInput,
-    /// Varp: interrupts Claude Code (the stop icon, ⌘.).
+    /// Zarp: interrupts Claude Code (the stop icon, ⌘.).
     StopClaude,
     RunNativeShellCompletions {
         buffer_text: String,

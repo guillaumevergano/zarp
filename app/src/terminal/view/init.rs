@@ -520,7 +520,7 @@ pub fn init(app: &mut AppContext) {
         // Set this for mac-only. The default binding for this on Linux / Windows is `ctrl-y`, which
         // we can't hijack because it is already reserved for the PTY.
         .with_mac_key_binding("cmd-backspace"),
-        // Varp: the trash and stop icons of Claude Code's input line, from the keyboard.
+        // Zarp: the trash and stop icons of Claude Code's input line, from the keyboard.
         EditableBinding::new(
             "terminal:clear_claude_input",
             "Clear the CLI agent's whole message",

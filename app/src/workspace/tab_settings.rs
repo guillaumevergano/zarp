@@ -326,7 +326,7 @@ settings::macros::implement_setting_for_enum!(
     description: "Display mode for the vertical tab bar.",
 );
 
-/// Varp: which palette the framed sidebar paints. The design is a light lavender panel next to
+/// Zarp: which palette the framed sidebar paints. The design is a light lavender panel next to
 /// a dark terminal, so the sidebar no longer follows the theme by default.
 #[derive(
     Default,
@@ -358,7 +358,7 @@ settings::macros::implement_setting_for_enum!(
     surface: settings::SettingSurfaces::GUI,
     private: false,
     toml_path: "appearance.vertical_tabs.sidebar_scheme",
-    description: "The sidebar's palette: light (the Varp design), dark, or theme (light or dark after the active theme).",
+    description: "The sidebar's palette: light (the Zarp design), dark, or theme (light or dark after the active theme).",
 );
 
 #[derive(
@@ -493,7 +493,7 @@ settings::macros::implement_setting_for_enum!(
     description: "Subtitle shown on compact vertical tabs.",
 );
 
-/// Varp: what a session row's badge shows about its Claude Code session.
+/// Zarp: what a session row's badge shows about its Claude Code session.
 #[derive(
     Default,
     Debug,
@@ -525,10 +525,10 @@ settings::macros::implement_setting_for_enum!(
     surface: settings::SettingSurfaces::GUI,
     private: false,
     toml_path: "appearance.vertical_tabs.session_badge",
-    description: "The badge after a Claude Code session's title in the sidebar: model_context (\"Fable 5.1 · 25%\"), model, model_cost, or off. Read from the status line Varp sets for Claude Code.",
+    description: "The badge after a Claude Code session's title in the sidebar: model_context (\"Fable 5.1 · 25%\"), model, model_cost, or off. Read from the status line Zarp sets for Claude Code.",
 );
 
-/// Varp: what a project and each of its apps carry: a name, a folder, an optional emoji shown
+/// Zarp: what a project and each of its apps carry: a name, a folder, an optional emoji shown
 /// before the name, and an optional local site address (`dev_url`).
 #[derive(
     Debug,
@@ -548,7 +548,7 @@ pub struct ProjectEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
     pub emoji: Option<String>,
-    /// Ignored: the dev server command of an earlier Varp. Read so old settings still load,
+    /// Ignored: the dev server command of an earlier Zarp. Read so old settings still load,
     /// never written back.
     #[serde(default, skip_serializing)]
     #[schemars(skip)]
@@ -591,7 +591,7 @@ impl ProjectEntry {
     }
 }
 
-/// Varp: a favourite project in the sidebar's "Projects" section, with the apps listed under it.
+/// Zarp: a favourite project in the sidebar's "Projects" section, with the apps listed under it.
 #[derive(
     Debug,
     PartialEq,
@@ -610,7 +610,7 @@ pub struct FavouriteProject {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
     pub emoji: Option<String>,
-    /// Ignored: the dev server command of an earlier Varp. Read so old settings still load,
+    /// Ignored: the dev server command of an earlier Zarp. Read so old settings still load,
     /// never written back.
     #[serde(default, skip_serializing)]
     #[schemars(skip)]
@@ -848,9 +848,9 @@ define_settings_group!(TabSettings, settings: [
         private: false,
         storage_key: "IntegrationsLimitRingsFile",
         toml_path: "integrations.limit_rings.file",
-        description: "Path of an optional JSON file with more providers for the limit rings (a leading ~ is the home folder). Its entries replace Varp's own readings of the same name.",
+        description: "Path of an optional JSON file with more providers for the limit rings (a leading ~ is the home folder). Its entries replace Zarp's own readings of the same name.",
     },
-    // Varp: the footer shows one provider's usage, always; the hover card has its numbers.
+    // Zarp: the footer shows one provider's usage, always; the hover card has its numbers.
     limit_rings_provider: LimitRingsProvider {
         type: String,
         default: "claude".to_string(),
@@ -862,7 +862,7 @@ define_settings_group!(TabSettings, settings: [
         toml_path: "integrations.limit_rings.provider",
         description: "The provider whose usage the sidebar's footer shows (a case-insensitive part of its name, \"claude\" by default). Empty shows the first provider read.",
     },
-    // Varp: what Varp runs to start Claude in a folder (an app's row, "Open with Claude", a
+    // Zarp: what Zarp runs to start Claude in a folder (an app's row, "Open with Claude", a
     // project's worktree).
     claude_command: ClaudeCommand {
         type: String,
@@ -873,7 +873,7 @@ define_settings_group!(TabSettings, settings: [
         private: false,
         storage_key: "IntegrationsClaudeCommand",
         toml_path: "integrations.claude_command",
-        description: "The command Varp runs to start Claude Code from the sidebar's projects (an app's row, \"Open with Claude\", a new worktree). Default: claude --dangerously-skip-permissions.",
+        description: "The command Zarp runs to start Claude Code from the sidebar's projects (an app's row, \"Open with Claude\", a new worktree). Default: claude --dangerously-skip-permissions.",
     },
     tmux_sync_enabled: TmuxSyncEnabled {
         type: bool,

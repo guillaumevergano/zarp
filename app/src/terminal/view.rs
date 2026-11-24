@@ -2363,7 +2363,7 @@ pub struct TerminalViewRenderContext {
 
 #[derive(Default)]
 struct TerminalViewMouseStates {
-    /// Varp: the trash and stop icons at the end of Claude Code's input line.
+    /// Zarp: the trash and stop icons at the end of Claude Code's input line.
     claude_clear_input: MouseStateHandle,
     claude_stop: MouseStateHandle,
 
@@ -17393,7 +17393,7 @@ impl TerminalView {
         }
     }
 
-    /// Varp: Claude Code's input box in the running block, if it shows one.
+    /// Zarp: Claude Code's input box in the running block, if it shows one.
     fn claude_input_box(&self) -> Option<claude_input_actions::ClaudeInputBox> {
         let model = self.model.lock();
         let block = model.block_list().active_block();
@@ -17403,7 +17403,7 @@ impl TerminalView {
         claude_input_actions::find_claude_input_box(block.output_grid())
     }
 
-    /// Varp: whether the CLI agent session of this pane is working.
+    /// Zarp: whether the CLI agent session of this pane is working.
     fn is_cli_agent_working(&self, ctx: &AppContext) -> bool {
         CLIAgentSessionsModel::as_ref(ctx)
             .session(self.view_id)
@@ -17415,7 +17415,7 @@ impl TerminalView {
             })
     }
 
-    /// Varp: empties Claude Code's input, however many lines it has and wherever the cursor is.
+    /// Zarp: empties Claude Code's input, however many lines it has and wherever the cursor is.
     fn clear_claude_input(&mut self, ctx: &mut ViewContext<Self>) {
         if !self.has_active_cli_agent_session(ctx) || !self.is_long_running() {
             return;
@@ -17424,7 +17424,7 @@ impl TerminalView {
         self.write_user_bytes_to_pty(claude_input_actions::clear_input_bytes(lines), ctx);
     }
 
-    /// Varp: interrupts Claude Code while it works (its Escape key).
+    /// Zarp: interrupts Claude Code while it works (its Escape key).
     fn stop_claude(&mut self, ctx: &mut ViewContext<Self>) {
         if !self.is_cli_agent_working(ctx) || !self.is_long_running() {
             return;
@@ -29170,7 +29170,7 @@ impl View for TerminalView {
             }
         };
 
-        // Varp: trash and stop icons at the end of Claude Code's `❯` input line, while the line
+        // Zarp: trash and stop icons at the end of Claude Code's `❯` input line, while the line
         // is on screen (its position is cached when the running block is painted).
         let claude_prompt_row = claude_input_actions::prompt_row_position_id(self.view_id);
         if is_long_running_command

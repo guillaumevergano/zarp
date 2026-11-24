@@ -1,7 +1,7 @@
-//! Varp: trash and stop icons at the end of Claude Code's input line.
+//! Zarp: trash and stop icons at the end of Claude Code's input line.
 //!
 //! Claude Code draws its own input box in the terminal: a `────` rule, the `❯ ` line (and the
-//! message's further lines), another `────` rule. Varp finds that box in the running block's
+//! message's further lines), another `────` rule. Zarp finds that box in the running block's
 //! output, remembers where the `❯` line is painted, and puts two icons at its right end: the
 //! trash clears the whole message, the stop interrupts Claude. Both only send keys to the agent,
 //! like the user would.
@@ -20,7 +20,7 @@ use pathfinder_color::ColorU;
 
 use super::TerminalAction;
 
-/// How far up from the bottom of the output Varp looks for the input box.
+/// How far up from the bottom of the output Zarp looks for the input box.
 const SEARCH_ROWS: usize = 60;
 
 /// Claude Code's input box in a block's output grid.
@@ -34,7 +34,7 @@ pub(crate) struct ClaudeInputBox {
 
 /// The position id under which the `❯` line of `terminal_view_id`'s input box is cached.
 pub(crate) fn prompt_row_position_id(terminal_view_id: EntityId) -> String {
-    format!("varp:claude_prompt_row:{terminal_view_id}")
+    format!("zarp:claude_prompt_row:{terminal_view_id}")
 }
 
 fn row_text(grid: &BlockGrid, row: usize) -> Option<String> {

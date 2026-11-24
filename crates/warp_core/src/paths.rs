@@ -37,7 +37,7 @@ fn base_warp_config_dir_name() -> String {
         // Preview shares the same directory as Stable for backward
         // compatibility — existing users already have config in `.warp`.
         Channel::Stable | Channel::Preview => WARP_CONFIG_DIR.to_owned(),
-        Channel::Oss => ".varp".to_owned(),
+        Channel::Oss => ".zarp".to_owned(),
         Channel::Dev => format!("{WARP_CONFIG_DIR}-dev"),
         Channel::Integration => format!("{WARP_CONFIG_DIR}-integration"),
         Channel::Local => format!("{WARP_CONFIG_DIR}-local"),
@@ -101,7 +101,7 @@ fn macos_config_dir_name_for(channel: Channel, data_profile: Option<&str>) -> St
     let base_dir_name = match channel {
         Channel::Stable => WARP_CONFIG_DIR.to_owned(),
         Channel::Preview => format!("{WARP_CONFIG_DIR}-preview"),
-        Channel::Oss => ".varp".to_owned(),
+        Channel::Oss => ".zarp".to_owned(),
         Channel::Dev => format!("{WARP_CONFIG_DIR}-dev"),
         Channel::Integration => format!("{WARP_CONFIG_DIR}-integration"),
         Channel::Local => format!("{WARP_CONFIG_DIR}-local"),
@@ -132,11 +132,11 @@ pub fn data_dir() -> PathBuf {
 ///
 /// Most TUI channel binaries use the same application ID as the GUI. The OSS
 /// TUI is the exception: it uses `WarpTui`, while the corresponding GUI uses
-/// `com.guillaumevergano.Varp` (Varp).
+/// `com.guillaumevergano.Zarp` (Zarp).
 #[cfg(any(not(target_os = "macos"), test))]
 fn gui_app_id_for_channel(channel: Channel, current_app_id: AppId) -> AppId {
     match channel {
-        Channel::Oss => AppId::new("com", "guillaumevergano", "Varp"),
+        Channel::Oss => AppId::new("com", "guillaumevergano", "Zarp"),
         Channel::Stable
         | Channel::Preview
         | Channel::Dev
@@ -280,10 +280,10 @@ pub fn secure_state_dir() -> Option<PathBuf> {
         return None;
     }
 
-    // Varp: no App Group container. The group (`<Warp's team id>.dev.warp`) belongs to Warp's
-    // signed app; reaching into it from Varp makes macOS ask "Varp would like to access data from
+    // Zarp: no App Group container. The group (`<Warp's team id>.dev.warp`) belongs to Warp's
+    // signed app; reaching into it from Zarp makes macOS ask "Zarp would like to access data from
     // other apps" on every launch. Callers fall back to `state_dir()`, i.e.
-    // `~/Library/Application Support/com.guillaumevergano.Varp`.
+    // `~/Library/Application Support/com.guillaumevergano.Zarp`.
     None
 }
 

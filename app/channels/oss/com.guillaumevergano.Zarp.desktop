@@ -4,20 +4,20 @@ Version=1.0
 
 Type=Application
 
-Name=Varp
+Name=Zarp
 GenericName=TerminalEmulator
 
 Exec=warp-terminal-oss %U
-StartupWMClass=com.guillaumevergano.Varp
+StartupWMClass=com.guillaumevergano.Zarp
 
 Keywords=shell;prompt;command;commandline;cmd;
 
-Icon=com.guillaumevergano.Varp
+Icon=com.guillaumevergano.Zarp
 
 Categories=System;TerminalEmulator;
 
 # Don't run this application within a terminal.
 Terminal=false
 
-# Register ourselves as the handler for varp:// URLs.
-MimeType=x-scheme-handler/varp;
+# Register ourselves as the handler for zarp:// URLs.
+MimeType=x-scheme-handler/zarp;
