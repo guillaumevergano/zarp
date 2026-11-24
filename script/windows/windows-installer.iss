@@ -5,9 +5,10 @@
 #ifndef ReleaseChannel
   #define ReleaseChannel "dev"
 #endif
-; Zarp: the oss channel is Zarp's (bundle.ps1 passes MyAppName=Zarp). It has its own
-; publisher, install id, URL scheme, notification id, lock name and data folders, so it never
-; mixes with an installed Warp or another warp-oss build such as Harp.
+// Zarp: the oss channel is Zarp's (bundle.ps1 passes MyAppName=Zarp). It has its own
+// publisher, install id, URL scheme, notification id, lock name and data folders, so it never
+// mixes with an installed Warp or another warp-oss build such as Harp. (Preprocessor comments:
+// environment.iss, included above, leaves the [Code] section open here.)
 #if ReleaseChannel == "oss"
   #define MyAppPublisher "Guillaume Vergano"
   #define MyAppURL "https://github.com/guillaumevergano/zarp"
