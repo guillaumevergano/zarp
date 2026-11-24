@@ -107,7 +107,7 @@ fn copy_preferences() {
     }
     let file = std::env::temp_dir().join(format!("zarp-preferences-{}.plist", std::process::id()));
     let defaults = |args: &[&std::ffi::OsStr]| {
-        std::process::Command::new("/usr/bin/defaults")
+        command::blocking::Command::new("/usr/bin/defaults")
             .args(args)
             .status()
             .is_ok_and(|status| status.success())
