@@ -157,7 +157,8 @@ if ("$CHANNEL" -eq 'local') {
 } elseif ("$CHANNEL" -eq 'oss') {
     $WARP_BIN = 'warp-oss'
     $BINARY_NAME = 'warp-oss.exe'
-    $APP_NAME = 'WarpOss'
+    # Zarp: the oss channel is Zarp (its application name in app/src/bin/oss.rs).
+    $APP_NAME = 'Zarp'
     # The OSS channel does not ship Sentry, so drop the crash_reporting feature
     # (which would otherwise pull in the Sentry SDK as a dependency).
     $FEATURES = 'release_bundle,gui'
@@ -211,7 +212,7 @@ if ($IS_TUI) {
 }
 
 $BINARY_PATH = "$CARGO_TARGET_OUTPUT_DIR\$BINARY_NAME"
-$BUNDLE_ID = "dev.warp.$APP_NAME"
+$BUNDLE_ID = if ("$CHANNEL" -eq 'oss' -and -not $IS_TUI) { 'com.guillaumevergano.Zarp' } else { "dev.warp.$APP_NAME" }
 $INSTALLER_OUTPUT_DIR = "$WINDOWS_INSTALLER_DIR\Output"
 $INSTALLER_NAME = "$($APP_NAME)$($FILE_ENDING)"
 $INSTALLER_PATH = "$($INSTALLER_OUTPUT_DIR)\$($INSTALLER_NAME).exe"
@@ -350,7 +351,8 @@ $ISCC_ARGS = @(
     "/DMyAppExeName=$BINARY_NAME",
     "/DTargetProfileDir=$CARGO_TARGET_OUTPUT_DIR",
     "/DMyAppName=$APP_NAME",
-    "/DMyAppVersion=$env:GIT_RELEASE_TAG",
+    # Zarp: local builds have no release tag; the installer then shows the bundle's 0.1.0.
+    "/DMyAppVersion=$(if ($env:GIT_RELEASE_TAG) { $env:GIT_RELEASE_TAG } else { '0.1.0' })",
     "/DArch=$ARCH",
     "/DOutputName=$INSTALLER_NAME"
 )

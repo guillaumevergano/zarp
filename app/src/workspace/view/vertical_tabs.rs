@@ -9238,10 +9238,17 @@ pub(super) mod sidebar {
     pub(in crate::workspace::view) const SECTION_TITLE_SIZE: f32 = 11.5;
     pub(super) const FADE_HEIGHT: f32 = 56.;
     pub(in crate::workspace::view) const CARD_HEADER_HEIGHT: f32 = 40.;
-    /// The card header's text starts here, clear of the traffic lights, when the sidebar is closed.
-    pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 = 92.;
     /// Zarp: level with the terminal's text (6 px card padding + its own 16), on both sides.
     pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 22.;
+    /// The card header's text starts here when the sidebar is closed: clear of the traffic lights
+    /// on macOS, which sit at the left; Windows keeps its window buttons at the right.
+    pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 =
+        if cfg!(target_os = "macos") { 92. } else { CARD_HEADER_PAD_OPEN - 12. };
+    /// Zarp on Windows: room at the header's right end for the minimize, maximize and close
+    /// buttons drawn over the window's top right corner (`traffic_light_data`'s 136 px, less the
+    /// card's 12 px margin). None elsewhere.
+    pub(in crate::workspace::view) const CARD_HEADER_PAD_WINDOW_BUTTONS: f32 =
+        if cfg!(windows) { 136. - 12. } else { 0. };
 
     const fn rgb(hex: u32) -> ColorU {
         ColorU {
@@ -9423,7 +9430,12 @@ pub(super) mod sidebar {
             dm_sans_bytes()
                 .and_then(|bytes| cache.load_family_from_bytes("DM Sans", bytes).ok())
                 .or_else(|| {
-                    [".AppleSystemUIFont", "SF Pro Text", "Helvetica Neue"]
+                    [
+                        ".AppleSystemUIFont",
+                        "SF Pro Text",
+                        "Helvetica Neue",
+                        "Segoe UI",
+                    ]
                         .into_iter()
                         .find_map(|name| cache.load_system_font(name).ok())
                 })
@@ -9827,9 +9839,33 @@ pub(super) mod sidebar {
             return Some(name.to_string_lossy().into_owned());
         }
         let directory = resolved_terminal_working_directory(terminal_view, app)?;
-        let directory = directory.trim_end_matches('/');
-        let name = directory.rsplit('/').next().unwrap_or(directory);
-        (!name.is_empty()).then(|| name.to_owned())
+        last_path_component(&directory).map(str::to_owned)
+    }
+
+    /// The last folder of a shell's directory, whichever separator the shell reports: `/` on
+    /// macOS and in Git Bash or WSL, `\` in PowerShell and cmd. `None` for a root.
+    pub(in crate::workspace::view) fn last_path_component(directory: &str) -> Option<&str> {
+        let directory = directory.trim_end_matches(['/', '\\']);
+        let name = directory.rsplit(['/', '\\']).next().unwrap_or(directory);
+        (!name.is_empty() && !name.ends_with(':')).then_some(name)
+    }
+
+    /// Whether `directory` is `path` or below it. Both separators count; on Windows the
+    /// comparison ignores case, like its file system.
+    pub(in crate::workspace::view) fn path_is_within(directory: &str, path: &str) -> bool {
+        let normalize = |text: &str| {
+            let text = text.trim_end_matches(['/', '\\']).replace('\\', "/");
+            if cfg!(windows) {
+                text.to_lowercase()
+            } else {
+                text
+            }
+        };
+        let (directory, path) = (normalize(directory), normalize(path));
+        directory == path
+            || directory
+                .strip_prefix(&path)
+                .is_some_and(|rest| rest.starts_with('/'))
     }
 
     /// The row title: the tab's own name when it has one (minus the group prefix), otherwise its
@@ -10533,13 +10569,12 @@ pub(super) mod sidebar {
 
     /// Zarp: whether a tab's shell is in `path` or below it.
     pub(super) fn project_is_open(path: &str, workspace: &Workspace, app: &AppContext) -> bool {
-        let prefix = format!("{}/", path.trim_end_matches('/'));
         workspace.tabs.iter().any(|tab| {
             tab.pane_group
                 .as_ref(app)
                 .active_session_view(app)
                 .and_then(|view| view.as_ref(app).pwd())
-                .is_some_and(|pwd| pwd == path || pwd.starts_with(&prefix))
+                .is_some_and(|pwd| path_is_within(&pwd, path))
         })
     }
 
@@ -11855,7 +11890,7 @@ pub(super) mod sidebar {
                 .with_padding(
                     Padding::uniform(0.)
                         .with_left(pad_left)
-                        .with_right(CARD_HEADER_PAD_OPEN - 12.),
+                        .with_right(CARD_HEADER_PAD_OPEN - 12. + CARD_HEADER_PAD_WINDOW_BUTTONS),
                 )
                 .with_background_color(ColorU::new(0, 0, 0, 64))
                 .with_corner_radius(CornerRadius::with_top(Radius::Pixels(PANEL_RADIUS)))
@@ -12127,12 +12162,74 @@ find "$dir/claude-statusline" -name '*.json' -mtime +7 -delete 2>/dev/null
 exit 0
 "#;
 
+    /// Zarp on Windows: the same script in PowerShell, which every Windows has, so the status
+    /// line does not depend on Git Bash. It finds its folder (`~/.zarp`) by its own path rather
+    /// than by `HOME`, which Git Bash and Windows may set differently. Reads stdin as UTF-8
+    /// (Windows PowerShell's console default is the OEM code page) and writes UTF-8 without BOM.
+    pub(in crate::workspace::view) const CLAUDE_STATUS_LINE_SCRIPT_PS1: &str = r#"# Zarp: stores Claude Code's status line input and prints nothing, so the status line stays
+# empty. Zarp reads these files for the usage gauges and the sessions' model badges.
+$ErrorActionPreference = 'SilentlyContinue'
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
+$text = [Console]::In.ReadToEnd()
+$dir = $PSScriptRoot
+$sessions = Join-Path $dir 'claude-statusline'
+New-Item -ItemType Directory -Force -Path $sessions | Out-Null
+$utf8 = New-Object System.Text.UTF8Encoding $false
+function Save-StatusInput([string]$Path) {
+  $temp = "$Path.$PID"
+  [System.IO.File]::WriteAllText($temp, $text.TrimEnd() + "`n", $utf8)
+  Move-Item -LiteralPath $temp -Destination $Path -Force
+  if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force }
+}
+Save-StatusInput (Join-Path $dir 'claude-statusline.json')
+if ($text -match '"session_id"\s*:\s*"([A-Za-z0-9_-]+)"') {
+  Save-StatusInput (Join-Path $sessions ($Matches[1] + '.json'))
+}
+$limit = (Get-Date).AddDays(-7)
+Get-ChildItem -LiteralPath $sessions -Filter '*.json' |
+  Where-Object { $_.LastWriteTime -lt $limit } |
+  Remove-Item -Force
+exit 0
+"#;
+
     /// The marker's content once the script is in place; an older marker (empty) means the
     /// inline command of Harp's days, to be replaced once.
     const STATUS_LINE_VERSION: &str = "3";
 
+    #[cfg(not(windows))]
     pub(in crate::workspace::view) fn claude_status_script(home: &Path) -> PathBuf {
         home.join(".zarp").join("claude-statusline.sh")
+    }
+
+    #[cfg(windows)]
+    pub(in crate::workspace::view) fn claude_status_script(home: &Path) -> PathBuf {
+        home.join(".zarp").join("claude-statusline.ps1")
+    }
+
+    /// The script this platform runs: `sh` on macOS and Linux, PowerShell on Windows.
+    fn status_line_script_text() -> &'static str {
+        if cfg!(windows) {
+            CLAUDE_STATUS_LINE_SCRIPT_PS1
+        } else {
+            CLAUDE_STATUS_LINE_SCRIPT
+        }
+    }
+
+    /// The command set in Claude Code's settings. On Windows it names the script by its full
+    /// path, with forward slashes, which Git Bash, cmd and PowerShell all accept.
+    #[cfg(not(windows))]
+    pub(in crate::workspace::view) fn claude_status_line_command(_home: &Path) -> String {
+        CLAUDE_STATUS_LINE_COMMAND.to_owned()
+    }
+
+    #[cfg(windows)]
+    pub(in crate::workspace::view) fn claude_status_line_command(home: &Path) -> String {
+        let script = claude_status_script(home)
+            .to_string_lossy()
+            .replace('\\', "/");
+        format!(
+            r#"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{script}""#
+        )
     }
 
     /// Where the script leaves one file per Claude Code session, named by session id.
@@ -12326,8 +12423,12 @@ exit 0
         {
             return;
         }
-        let updated = with_status_line(current.as_deref())
-            .or_else(|| current.as_deref().and_then(replacing_status_line));
+        let command = claude_status_line_command(home);
+        let updated = with_status_line(current.as_deref(), &command).or_else(|| {
+            current
+                .as_deref()
+                .and_then(|text| replacing_status_line(text, &command))
+        });
         let mark = || {
             let _ = std::fs::create_dir_all(home.join(".zarp"));
             let _ = std::fs::write(&marker, STATUS_LINE_VERSION);
@@ -12349,11 +12450,12 @@ exit 0
     /// Writes the script (again when its content changed), executable. False when it cannot.
     fn write_status_line_script(home: &Path) -> bool {
         let path = claude_status_script(home);
-        if std::fs::read_to_string(&path).is_ok_and(|text| text == CLAUDE_STATUS_LINE_SCRIPT) {
+        let script = status_line_script_text();
+        if std::fs::read_to_string(&path).is_ok_and(|text| text == script) {
             return true;
         }
         if std::fs::create_dir_all(home.join(".zarp")).is_err()
-            || std::fs::write(&path, CLAUDE_STATUS_LINE_SCRIPT).is_err()
+            || std::fs::write(&path, script).is_err()
         {
             return false;
         }
@@ -12365,17 +12467,23 @@ exit 0
         true
     }
 
-    /// `settings` with Harp's or Zarp's older status line command swapped for the script's, as
-    /// text. `None` when the file has no status line, one of the user's own, or the command's
-    /// text cannot be found exactly once.
-    pub(in crate::workspace::view) fn replacing_status_line(settings: &str) -> Option<String> {
+    /// `settings` with Harp's or Zarp's older status line command swapped for `ours`, as text.
+    /// `None` when the file has no status line, one of the user's own, or the command's text
+    /// cannot be found exactly once. On Windows the `sh` command of macOS also gives way to the
+    /// PowerShell one.
+    pub(in crate::workspace::view) fn replacing_status_line(
+        settings: &str,
+        ours: &str,
+    ) -> Option<String> {
         let parsed: Value = serde_json::from_str(settings).ok()?;
         let command = parsed.pointer("/statusLine/command")?.as_str()?;
-        if !KNOWN_STATUS_LINE_COMMANDS.contains(&command) {
+        let known = KNOWN_STATUS_LINE_COMMANDS.contains(&command)
+            || (command == CLAUDE_STATUS_LINE_COMMAND && command != ours);
+        if !known {
             return None;
         }
         let from = serde_json::to_string(command).ok()?;
-        let to = serde_json::to_string(CLAUDE_STATUS_LINE_COMMAND).ok()?;
+        let to = serde_json::to_string(ours).ok()?;
         if settings.matches(&from).count() != 1 {
             return None;
         }
@@ -12386,8 +12494,11 @@ exit 0
 
     /// `settings` with Harp's status line added, or `None` when it must stay as it is: it does
     /// not parse, is not an object, or already has a status line.
-    pub(in crate::workspace::view) fn with_status_line(settings: Option<&str>) -> Option<String> {
-        let entry = json!({"type": "command", "command": CLAUDE_STATUS_LINE_COMMAND});
+    pub(in crate::workspace::view) fn with_status_line(
+        settings: Option<&str>,
+        command: &str,
+    ) -> Option<String> {
+        let entry = json!({"type": "command", "command": command});
         let Some(text) = settings.filter(|text| !text.trim().is_empty()) else {
             return Some(format!("{{\n  \"statusLine\": {entry}\n}}\n"));
         };
@@ -12639,14 +12750,14 @@ exit 0
         #[test]
         fn the_status_line_goes_in_without_touching_the_rest() {
             let settings = "{\n  \"model\": \"opus\",\n  \"hooks\": {}\n}\n";
-            let updated = with_status_line(Some(settings)).unwrap();
+            let updated = with_status_line(Some(settings), CLAUDE_STATUS_LINE_COMMAND).unwrap();
             let parsed: Value = serde_json::from_str(&updated).unwrap();
             assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
             assert_eq!(parsed["model"], "opus");
             assert!(updated.ends_with("  \"model\": \"opus\",\n  \"hooks\": {}\n}\n"));
             // Empty object, no file, an empty file.
             for settings in [Some("{}"), None, Some("")] {
-                let updated = with_status_line(settings).unwrap();
+                let updated = with_status_line(settings, CLAUDE_STATUS_LINE_COMMAND).unwrap();
                 let parsed: Value = serde_json::from_str(&updated).unwrap();
                 assert_eq!(parsed["statusLine"]["type"], "command");
             }
@@ -12654,6 +12765,7 @@ exit 0
 
         /// The script as shipped, run by `sh` on a status line input: one file per session, the
         /// shared file, and nothing printed.
+        #[cfg(unix)]
         #[test]
         fn the_status_line_script_stores_the_input_per_session() {
             let home = tempfile::tempdir().unwrap();
@@ -12681,6 +12793,37 @@ exit 0
             assert_eq!(session.trim(), input);
         }
 
+        /// Windows: the PowerShell script, run by the command Zarp sets, does the same, accents
+        /// included (stdin is read as UTF-8).
+        #[cfg(windows)]
+        #[test]
+        fn the_powershell_status_line_script_stores_the_input_per_session() {
+            let home = tempfile::tempdir().unwrap();
+            std::fs::create_dir_all(home.path().join(".zarp")).unwrap();
+            let script = claude_status_script(home.path());
+            std::fs::write(&script, CLAUDE_STATUS_LINE_SCRIPT_PS1).unwrap();
+            let input = r#"{"session_id":"abc-123","cwd":"C:\\Projets\\Céramique"}"#;
+            let output = std::process::Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+                .arg(&script)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .and_then(|mut child| {
+                    use std::io::Write as _;
+                    child.stdin.take().unwrap().write_all(input.as_bytes())?;
+                    child.wait_with_output()
+                })
+                .unwrap();
+            assert!(output.status.success() && output.stdout.is_empty());
+            let shared = std::fs::read_to_string(claude_status_file(home.path())).unwrap();
+            assert_eq!(shared.trim(), input);
+            let session =
+                std::fs::read_to_string(claude_sessions_dir(home.path()).join("abc-123.json"))
+                    .unwrap();
+            assert_eq!(session.trim(), input);
+        }
+
         #[test]
         fn older_status_lines_give_way_to_zarps_script() {
             for known in KNOWN_STATUS_LINE_COMMANDS {
@@ -12688,7 +12831,8 @@ exit 0
                 let settings = format!(
                     "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": {older}}},\n  \"model\": \"opus\"\n}}\n"
                 );
-                let updated = replacing_status_line(&settings).unwrap();
+                let updated =
+                    replacing_status_line(&settings, CLAUDE_STATUS_LINE_COMMAND).unwrap();
                 let parsed: Value = serde_json::from_str(&updated).unwrap();
                 assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
                 assert_eq!(parsed["model"], "opus");
@@ -12696,20 +12840,40 @@ exit 0
             }
             // A status line of the user's own is not touched.
             let own = r#"{"statusLine": {"type": "command", "command": "my-status"}}"#;
-            assert_eq!(replacing_status_line(own), None);
-            assert_eq!(replacing_status_line(r#"{"model": "opus"}"#), None);
+            assert_eq!(replacing_status_line(own, CLAUDE_STATUS_LINE_COMMAND), None);
+            assert_eq!(
+                replacing_status_line(r#"{"model": "opus"}"#, CLAUDE_STATUS_LINE_COMMAND),
+                None
+            );
+            // Zarp's own command is left as it is; the `sh` one gives way to another of Zarp's
+            // (Windows' PowerShell command).
+            let sh = serde_json::to_string(CLAUDE_STATUS_LINE_COMMAND).unwrap();
+            let current = format!("{{\"statusLine\": {{\"type\": \"command\", \"command\": {sh}}}}}");
+            assert_eq!(
+                replacing_status_line(&current, CLAUDE_STATUS_LINE_COMMAND),
+                None
+            );
+            let updated = replacing_status_line(&current, "powershell.exe -File x.ps1").unwrap();
+            assert!(updated.contains("powershell.exe -File x.ps1"));
         }
 
         #[test]
         fn a_status_line_of_the_user_and_broken_settings_stay_as_they_are() {
             assert_eq!(
-                with_status_line(Some(
-                    r#"{"statusLine": {"type": "command", "command": "x"}}"#
-                )),
+                with_status_line(
+                    Some(r#"{"statusLine": {"type": "command", "command": "x"}}"#),
+                    CLAUDE_STATUS_LINE_COMMAND
+                ),
                 None
             );
-            assert_eq!(with_status_line(Some("{ not json")), None);
-            assert_eq!(with_status_line(Some("[]")), None);
+            assert_eq!(
+                with_status_line(Some("{ not json"), CLAUDE_STATUS_LINE_COMMAND),
+                None
+            );
+            assert_eq!(
+                with_status_line(Some("[]"), CLAUDE_STATUS_LINE_COMMAND),
+                None
+            );
         }
 
         #[test]

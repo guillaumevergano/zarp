@@ -2,7 +2,7 @@ use std::sync::LazyLock;
 
 use ipc::ServerBuilder;
 use parking_lot::Mutex;
-use warp_core::channel::ChannelState;
+use warp_core::channel::{Channel, ChannelState};
 use warp_errors::report_error;
 use warpui::{Entity, ModelContext, SingletonEntity};
 use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE};
@@ -44,8 +44,22 @@ impl Drop for MutexHandle {
 static SOLE_INSTANCE_MUTEX: LazyLock<Mutex<Result<Option<MutexHandle>, Error>>> =
     LazyLock::new(|| Mutex::new(try_create_mutex()));
 
+/// Zarp: the OSS channel is Zarp's, so its lock and pipe names say so; otherwise Zarp would
+/// share them with Harp or any other warp-oss build, and a launch or a `zarp://` link could be
+/// forwarded to that app. Warp's own channels keep their names.
+fn instance_name_prefix() -> &'static str {
+    match ChannelState::channel() {
+        Channel::Oss => "Zarp",
+        _ => "Warp",
+    }
+}
+
 pub(super) fn uri_named_pipe_name() -> String {
-    format!("Warp{:?}_URI_CHANNEL", ChannelState::channel())
+    format!(
+        "{}{:?}_URI_CHANNEL",
+        instance_name_prefix(),
+        ChannelState::channel()
+    )
 }
 
 fn try_create_mutex() -> Result<Option<MutexHandle>, Error> {
@@ -57,7 +71,11 @@ fn try_create_mutex() -> Result<Option<MutexHandle>, Error> {
     // NOTE: This lock name must stay in sync with `AppMutexName` in
     // `script/windows/windows-installer.iss`, which the installer uses to detect whether Warp is
     // running.
-    let name = format!("Local\\Warp{:?}_SingleInstance", ChannelState::channel())
+    let name = format!(
+        "Local\\{}{:?}_SingleInstance",
+        instance_name_prefix(),
+        ChannelState::channel()
+    )
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect::<Vec<u16>>();

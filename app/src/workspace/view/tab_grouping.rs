@@ -2570,6 +2570,7 @@ mod tmux_agents {
             .collect()
     }
 
+    #[cfg(unix)]
     fn pid_alive(pid: u32) -> bool {
         let Ok(pid) = libc::pid_t::try_from(pid) else {
             return false;
@@ -2577,6 +2578,12 @@ mod tmux_agents {
         // Signal 0 only checks that the process exists and may be signalled.
         // SAFETY: kill with signal 0 sends nothing.
         unsafe { libc::kill(pid, 0) == 0 }
+    }
+
+    /// tmux is not available on Windows, so no tmux client process is ever alive.
+    #[cfg(not(unix))]
+    fn pid_alive(_pid: u32) -> bool {
+        false
     }
 
     /// Clears a session's `@warp_adopt` once its tab exists.

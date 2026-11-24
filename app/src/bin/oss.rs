@@ -20,8 +20,9 @@ fn main() -> Result<()> {
             telemetry_config: None,
             crash_reporting_config: None,
             // Harp's updater reads GitHub releases (see autoupdate::mac); this turns on the
-            // update menu items that offer the restart.
-            autoupdate_config: Some(AutoupdateConfig {
+            // update menu items that offer the restart. Zarp: macOS only; elsewhere there is no
+            // release asset to update from, so no update menu items either.
+            autoupdate_config: cfg!(target_os = "macos").then(|| AutoupdateConfig {
                 releases_base_url: "https://github.com/guillaumevergano/zarp/releases".into(),
                 show_autoupdate_menu_items: true,
             }),

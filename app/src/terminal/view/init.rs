@@ -527,14 +527,16 @@ pub fn init(app: &mut AppContext) {
             TerminalAction::ClearClaudeInput,
         )
         .with_context_predicate(id!("Terminal") & !id!("IMEOpen") & id!("LongRunningCommand"))
-        .with_mac_key_binding("cmd-shift-backspace"),
+        .with_mac_key_binding("cmd-shift-backspace")
+        .with_linux_or_windows_key_binding("ctrl-shift-backspace"),
         EditableBinding::new(
             "terminal:stop_claude",
             "Stop the CLI agent",
             TerminalAction::StopClaude,
         )
         .with_context_predicate(id!("Terminal") & !id!("IMEOpen") & id!("LongRunningCommand"))
-        .with_mac_key_binding("cmd-."),
+        .with_mac_key_binding("cmd-.")
+        .with_linux_or_windows_key_binding("ctrl-."),
         EditableBinding::new(
             "terminal:executing_command_delete_line_end",
             "Delete to line end within an executing command",

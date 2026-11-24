@@ -12,7 +12,8 @@ tests) et dans le README de HARP (section « Details for contributors »).
 ## Identité
 
 - Nom affiché : **Zarp** (`app_display_name!()` dans `app/src/lib.rs`).
-- Bundle id : `com.guillaumevergano.Zarp`. Schéma d'URL : `zarp://`. Réglages : `~/.zarp`.
+- Bundle id : `com.guillaumevergano.Zarp`. Schéma d'URL : `zarp://`. Réglages : `~/.zarp`
+  (sur macOS ; sous Windows voir « Windows » plus bas).
   Données (base SQLite, index) : `~/Library/Application Support/com.guillaumevergano.Zarp`,
   jamais le conteneur de groupe de Warp (`secure_state_dir` renvoie `None`), sinon macOS
   demande à chaque lancement l'accès « aux données d'autres apps ».
@@ -20,7 +21,8 @@ tests) et dans le README de HARP (section « Details for contributors »).
 - Les noms internes restent ceux de Warp : binaire `warp-oss`, noms des crates, variables
   `WARPOSS_*`, options tmux `@warp_*`. Ne pas les renommer.
 - L'auto-updater lit les releases de `guillaumevergano/zarp` (asset `Zarp-<version>.dmg`).
-  Sans release publiée, il ne propose rien.
+  Sans release publiée, il ne propose rien. macOS seulement (`bin/oss.rs`) : ailleurs, ni
+  mise à jour ni entrées de menu.
 - Zarp cohabite avec Harp et Warp : rien n'est partagé (bundle id, dossier de réglages, log).
 - Ancien nom : **Varp** (jusqu'au 2026-11-24). Au premier lancement, Zarp copie `~/.varp`
   (sauf `worktrees`), le dossier Application Support et les préférences de
@@ -74,6 +76,40 @@ Référence : `docs/design/DESIGN.md`, maquette `docs/design/maquette-a3.html`. 
   dans `vertical_tabs.rs` et deux lints (`question_mark`, `nonminimal_bool`) dans
   `terminal/cli_agent_sessions/mod.rs`, tous présents à l'identique dans `upstream/main`. Lancer
   les étapes (clippy, nextest) à la main et ne compter que les écarts nouveaux.
+
+## Windows
+
+Zarp tourne aussi sous Windows (branche `windows`, 2026-11-24), en s'appuyant sur le support
+Windows de Warp. La CI Windows de Warp ne tourne pas sur ce dépôt (elle est réservée à
+`warpdotdev`) : seule une compilation locale le vérifie.
+
+- Préparer la machine : Git for Windows (avec Git LFS), puis, dans PowerShell à la racine,
+  `$env:WARP_SKIP_GCLOUD_AUTH='1'; .\script\windows\bootstrap.ps1` (Rust, Visual Studio Build
+  Tools, LLVM, CMake, Protobuf, Inno Setup ; sans Google Cloud, propre à Warp). Développement :
+  `./script/run` depuis Git Bash. Installation : `.\script\windows\install_local.ps1`
+  (`-NoOpen`, `-SkipBuild`) compile en release avec l'installeur Inno Setup (`bundle.ps1 -CHANNEL
+  oss`, `script\windows\Output\ZarpSetup.exe`) et installe pour l'utilisateur dans
+  `%LOCALAPPDATA%\Programs\Zarp`, sans signature.
+- Emplacements : réglages `%LOCALAPPDATA%\guillaumevergano\Zarp\config`, base SQLite
+  `%LOCALAPPDATA%\guillaumevergano\Zarp\data`, thèmes et worktrees
+  `%APPDATA%\guillaumevergano\Zarp\data`, log `…\Zarp\data\logs\zarp.log`, préférences dans le
+  registre `HKCU\Software\Warp.dev\Zarp` (nom interne de Warp). `%USERPROFILE%\.zarp` ne garde
+  que la ligne de statut Claude et la config skills/MCP.
+- Ligne de statut Claude : `~/.zarp/claude-statusline.ps1`, lancée par
+  `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<chemin>"` (chemin
+  complet, barres obliques), sans dépendre de Git Bash. Elle remplace la commande `sh` de macOS
+  si elle est là.
+- Noms propres à Zarp sous Windows (canal `oss`) : verrou d'instance `Local\ZarpOss_SingleInstance`
+  et tube `ZarpOss_URI_CHANNEL` (`single_instance_manager.rs`, à garder en phase avec
+  `AppMutexName` de `windows-installer.iss`), AppUserModelID `com.guillaumevergano.Zarp`
+  (sans lui, pas de notifications), installeur `AppId=com.guillaumevergano.Zarp`.
+- Raccourcis : Ctrl à la place de ⌘ (corbeille Ctrl+Maj+⌫, stop Ctrl+., « Open with Claude »
+  Ctrl+Maj+Entrée). Les boutons de fenêtre sont en haut à droite : l'en-tête de la carte du
+  terminal leur laisse 124 px (`CARD_HEADER_PAD_WINDOW_BUTTONS`).
+- Inactif sous Windows : les fonctions tmux de Harp (synchro, détection des processus, dialogue
+  Allow/Deny), la migration Varp, l'auto-updater, la signature. Les sessions WSL ne voient pas
+  les variables d'environnement passées par Zarp.
+- Images de l'assistant d'installation : encore celles de Warp (`installer-images/`).
 
 ## Feuille de route
 
