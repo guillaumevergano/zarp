@@ -9240,15 +9240,10 @@ pub(super) mod sidebar {
     pub(in crate::workspace::view) const CARD_HEADER_HEIGHT: f32 = 40.;
     /// Zarp: level with the terminal's text (6 px card padding + its own 16), on both sides.
     pub(in crate::workspace::view) const CARD_HEADER_PAD_OPEN: f32 = 22.;
-    /// The card header's text starts here when the sidebar is closed: clear of the traffic lights
-    /// on macOS, which sit at the left; Windows keeps its window buttons at the right.
+    /// The card header's text starts here when the sidebar is closed: clear of the traffic lights,
+    /// which sit at the left on macOS and, drawn by Zarp, on Windows (`maybe_render_traffic_lights`).
     pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 =
-        if cfg!(target_os = "macos") { 92. } else { CARD_HEADER_PAD_OPEN - 12. };
-    /// Zarp on Windows: room at the header's right end for the minimize, maximize and close
-    /// buttons drawn over the window's top right corner (`traffic_light_data`'s 136 px, less the
-    /// card's 12 px margin). None elsewhere.
-    pub(in crate::workspace::view) const CARD_HEADER_PAD_WINDOW_BUTTONS: f32 =
-        if cfg!(windows) { 136. - 12. } else { 0. };
+        if cfg!(any(target_os = "macos", windows)) { 92. } else { CARD_HEADER_PAD_OPEN - 12. };
 
     const fn rgb(hex: u32) -> ColorU {
         ColorU {
@@ -11897,7 +11892,7 @@ pub(super) mod sidebar {
                 .with_padding(
                     Padding::uniform(0.)
                         .with_left(pad_left)
-                        .with_right(CARD_HEADER_PAD_OPEN - 12. + CARD_HEADER_PAD_WINDOW_BUTTONS),
+                        .with_right(CARD_HEADER_PAD_OPEN - 12.),
                 )
                 .with_background_color(ColorU::new(0, 0, 0, 64))
                 .with_corner_radius(CornerRadius::with_top(Radius::Pixels(PANEL_RADIUS)))

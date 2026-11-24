@@ -104,8 +104,14 @@ Windows de Warp. La CI Windows de Warp ne tourne pas sur ce dépôt (elle est r�
   `AppMutexName` de `windows-installer.iss`), AppUserModelID `com.guillaumevergano.Zarp`
   (sans lui, pas de notifications), installeur `AppId=com.guillaumevergano.Zarp`.
 - Raccourcis : Ctrl à la place de ⌘ (corbeille Ctrl+Maj+⌫, stop Ctrl+., « Open with Claude »
-  Ctrl+Maj+Entrée). Les boutons de fenêtre sont en haut à droite : l'en-tête de la carte du
-  terminal leur laisse 124 px (`CARD_HEADER_PAD_WINDOW_BUTTONS`).
+  Ctrl+Maj+Entrée). Boutons de fenêtre : avec le panneau encadré, Zarp dessine trois pastilles
+  rouge/jaune/vert en haut à gauche, comme les feux de macOS (26 px, centrées sur 54 px ;
+  `render_framed_traffic_lights` dans `util/traffic_lights/windows/renderer.rs`, placées par
+  `maybe_render_traffic_lights`). Sans lui (onglets horizontaux), les boutons Windows de Warp
+  restent à droite.
+- Une instance de Zarp lancée depuis une session Claude Code hérite de `NO_COLOR=1` et de
+  `CLAUDE_CODE_CHILD_SESSION` : Claude Code s'y affiche sans couleurs. Lancer les essais par
+  `explorer.exe <chemin du .exe>` (ou le menu Démarrer).
 - Inactif sous Windows : les fonctions tmux de Harp (synchro, détection des processus, dialogue
   Allow/Deny), la migration Varp, l'auto-updater, la signature. Les sessions WSL ne voient pas
   les variables d'environnement passées par Zarp.
