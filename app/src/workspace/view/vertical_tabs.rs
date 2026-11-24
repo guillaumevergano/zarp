@@ -9409,9 +9409,16 @@ pub(super) mod sidebar {
 
     /// The surface behind the sidebar and around the card: a light, partly see-through tint
     /// over the window's background blur (a native macOS sidebar sits on `.sidebar` material the same
-    /// way, with no tint of its own). Only the card is opaque.
+    /// way, with no tint of its own). Only the card is opaque. Zarp: elsewhere there is no such
+    /// blur (`set_framed_sidebar_layout` does nothing), so the tint is opaque, or the windows
+    /// behind would show through it unblurred.
     pub(in crate::workspace::view) fn sidebar_fill() -> ColorU {
-        colors::GLASS_TINT()
+        let tint = colors::GLASS_TINT();
+        if cfg!(target_os = "macos") {
+            tint
+        } else {
+            ColorU { a: 255, ..tint }
+        }
     }
 
     /// Background blur behind the window while the framed sidebar is on (the user's own setting
