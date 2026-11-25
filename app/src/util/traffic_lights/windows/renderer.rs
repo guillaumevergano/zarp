@@ -272,14 +272,10 @@ impl FramedGlyph {
         };
         let glyph = match self {
             Self::Close => Align::new(
-                ConstrainedBox::new(
-                    IconComponent::X
-                        .to_warpui_icon(Fill::Solid(INK))
-                        .finish(),
-                )
-                .with_width(10.)
-                .with_height(10.)
-                .finish(),
+                ConstrainedBox::new(IconComponent::X.to_warpui_icon(Fill::Solid(INK)).finish())
+                    .with_width(10.)
+                    .with_height(10.)
+                    .finish(),
             )
             .finish(),
             Self::Minus => bar(BAR_LENGTH, BAR_THICKNESS),

@@ -475,7 +475,10 @@ fn embed_resource_file(target_dir: &Path) {
     let (company, copyright) = if bin_name == "oss" {
         ("Guillaume Vergano", "© 2026, Guillaume Vergano")
     } else {
-        ("Denver Technologies, Inc", "© 2025, Denver Technologies, Inc")
+        (
+            "Denver Technologies, Inc",
+            "© 2025, Denver Technologies, Inc",
+        )
     };
 
     let icon_path = Path::new("channels")

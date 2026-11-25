@@ -9243,7 +9243,11 @@ pub(super) mod sidebar {
     /// The card header's text starts here when the sidebar is closed: clear of the traffic lights,
     /// which sit at the left on macOS and, drawn by Zarp, on Windows (`maybe_render_traffic_lights`).
     pub(in crate::workspace::view) const CARD_HEADER_PAD_CLOSED: f32 =
-        if cfg!(any(target_os = "macos", windows)) { 92. } else { CARD_HEADER_PAD_OPEN - 12. };
+        if cfg!(any(target_os = "macos", windows)) {
+            92.
+        } else {
+            CARD_HEADER_PAD_OPEN - 12.
+        };
 
     const fn rgb(hex: u32) -> ColorU {
         ColorU {
@@ -9438,8 +9442,8 @@ pub(super) mod sidebar {
                         "Helvetica Neue",
                         "Segoe UI",
                     ]
-                        .into_iter()
-                        .find_map(|name| cache.load_system_font(name).ok())
+                    .into_iter()
+                    .find_map(|name| cache.load_system_font(name).ok())
                 })
         });
         if let Some(family) = loaded {
@@ -12805,8 +12809,14 @@ exit 0
             let script = claude_status_script(home.path());
             std::fs::write(&script, CLAUDE_STATUS_LINE_SCRIPT_PS1).unwrap();
             let input = r#"{"session_id":"abc-123","cwd":"C:\\Projets\\Céramique"}"#;
-            let output = std::process::Command::new("powershell.exe")
-                .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+            let output = command::blocking::Command::new("powershell.exe")
+                .args([
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                ])
                 .arg(&script)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
@@ -12833,8 +12843,7 @@ exit 0
                 let settings = format!(
                     "{{\n  \"statusLine\": {{\"type\": \"command\", \"command\": {older}}},\n  \"model\": \"opus\"\n}}\n"
                 );
-                let updated =
-                    replacing_status_line(&settings, CLAUDE_STATUS_LINE_COMMAND).unwrap();
+                let updated = replacing_status_line(&settings, CLAUDE_STATUS_LINE_COMMAND).unwrap();
                 let parsed: Value = serde_json::from_str(&updated).unwrap();
                 assert_eq!(parsed["statusLine"]["command"], CLAUDE_STATUS_LINE_COMMAND);
                 assert_eq!(parsed["model"], "opus");
@@ -12850,7 +12859,8 @@ exit 0
             // Zarp's own command is left as it is; the `sh` one gives way to another of Zarp's
             // (Windows' PowerShell command).
             let sh = serde_json::to_string(CLAUDE_STATUS_LINE_COMMAND).unwrap();
-            let current = format!("{{\"statusLine\": {{\"type\": \"command\", \"command\": {sh}}}}}");
+            let current =
+                format!("{{\"statusLine\": {{\"type\": \"command\", \"command\": {sh}}}}}");
             assert_eq!(
                 replacing_status_line(&current, CLAUDE_STATUS_LINE_COMMAND),
                 None
