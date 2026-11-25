@@ -5,13 +5,14 @@ use std::sync::Arc;
 use pathfinder_color::ColorU;
 use warp_core::ui::theme::{Fill, WarpTheme};
 use warpui::elements::{
-    Align, ConstrainedBox, Container, CrossAxisAlignment, Flex, Hoverable, MainAxisAlignment,
-    MainAxisSize, MouseStateHandle, ParentElement, Text,
+    Align, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty, Flex, Hoverable,
+    MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Radius, Rect, Stack, Text,
 };
 use warpui::fonts::FamilyId;
 use warpui::platform::FullscreenState;
 use warpui::{AppContext, Element, SingletonEntity};
 
+use crate::ui_components::icons::Icon as IconComponent;
 use crate::util::traffic_lights::windows::RendererState;
 use crate::util::traffic_lights::windows_only::WINDOWS_BRIGHT_RED;
 use crate::util::traffic_lights::{TrafficLightData, TrafficLightMouseStates};
@@ -153,6 +154,141 @@ fn render_tab_row_with_glyph_icons(
     ConstrainedBox::new(flex)
         .with_height(TOTAL_TAB_BAR_HEIGHT)
         .finish()
+}
+
+/// Zarp: diameter of the round window buttons drawn in the framed layout, as on macOS.
+pub const FRAMED_LIGHT_SIZE: f32 = 14.;
+/// Zarp: gap between two round window buttons.
+const FRAMED_LIGHT_SPACING: f32 = 6.;
+
+/// Zarp: the three round buttons of the framed layout (close, minimize, maximize, left to right),
+/// drawn like macOS's: red, yellow and green, with their glyphs while the group is hovered.
+pub fn render_framed_traffic_lights(
+    fullscreen_state: FullscreenState,
+    mouse_states: &TrafficLightMouseStates,
+) -> Box<dyn Element> {
+    const CLOSE: ColorU = ColorU {
+        r: 0xFF,
+        g: 0x5F,
+        b: 0x57,
+        a: 0xFF,
+    };
+    const MINIMIZE: ColorU = ColorU {
+        r: 0xFE,
+        g: 0xBC,
+        b: 0x2E,
+        a: 0xFF,
+    };
+    const MAXIMIZE: ColorU = ColorU {
+        r: 0x28,
+        g: 0xC8,
+        b: 0x40,
+        a: 0xFF,
+    };
+    let show_glyphs = mouse_states.are_traffic_lights_hovered();
+    let maximize_action = if fullscreen_state == FullscreenState::Fullscreen {
+        "root_view:toggle_fullscreen"
+    } else {
+        "root_view:toggle_maximize_window"
+    };
+    let lights = [
+        (
+            mouse_states.close_window_button.clone(),
+            CLOSE,
+            FramedGlyph::Close,
+            "root_view:close_window",
+        ),
+        (
+            mouse_states.minimize_window_button.clone(),
+            MINIMIZE,
+            FramedGlyph::Minus,
+            "root_view:minimize_window",
+        ),
+        (
+            mouse_states.maximize_window_button.clone(),
+            MAXIMIZE,
+            FramedGlyph::Plus,
+            maximize_action,
+        ),
+    ];
+    let mut row = Flex::row().with_cross_axis_alignment(CrossAxisAlignment::Center);
+    for (index, (mouse_state, color, glyph, action_name)) in lights.into_iter().enumerate() {
+        let light = Hoverable::new(mouse_state, move |_| {
+            let mut light = Stack::new().with_child(
+                Container::new(
+                    ConstrainedBox::new(Empty::new().finish())
+                        .with_width(FRAMED_LIGHT_SIZE)
+                        .with_height(FRAMED_LIGHT_SIZE)
+                        .finish(),
+                )
+                .with_background_color(color)
+                .with_corner_radius(CornerRadius::with_all(Radius::Percentage(50.)))
+                .finish(),
+            );
+            if show_glyphs {
+                light.add_child(glyph.render());
+            }
+            ConstrainedBox::new(light.finish())
+                .with_width(FRAMED_LIGHT_SIZE)
+                .with_height(FRAMED_LIGHT_SIZE)
+                .finish()
+        })
+        .on_click(move |evt, _, _| {
+            evt.dispatch_action(action_name, ());
+        })
+        .finish();
+        let margin = if index == 0 { 0. } else { FRAMED_LIGHT_SPACING };
+        row.add_child(Container::new(light).with_margin_left(margin).finish());
+    }
+    row.finish()
+}
+
+/// Zarp: the glyph a round window button shows while hovered.
+#[derive(Copy, Clone)]
+enum FramedGlyph {
+    Close,
+    Minus,
+    Plus,
+}
+
+impl FramedGlyph {
+    fn render(self) -> Box<dyn Element> {
+        const INK: ColorU = ColorU {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 140,
+        };
+        const BAR_LENGTH: f32 = 8.;
+        const BAR_THICKNESS: f32 = 1.5;
+        let bar = |width: f32, height: f32| {
+            Align::new(
+                ConstrainedBox::new(Rect::new().with_background_color(INK).finish())
+                    .with_width(width)
+                    .with_height(height)
+                    .finish(),
+            )
+            .finish()
+        };
+        let glyph = match self {
+            Self::Close => Align::new(
+                ConstrainedBox::new(IconComponent::X.to_warpui_icon(Fill::Solid(INK)).finish())
+                    .with_width(10.)
+                    .with_height(10.)
+                    .finish(),
+            )
+            .finish(),
+            Self::Minus => bar(BAR_LENGTH, BAR_THICKNESS),
+            Self::Plus => Stack::new()
+                .with_child(bar(BAR_LENGTH, BAR_THICKNESS))
+                .with_child(bar(BAR_THICKNESS, BAR_LENGTH))
+                .finish(),
+        };
+        ConstrainedBox::new(glyph)
+            .with_width(FRAMED_LIGHT_SIZE)
+            .with_height(FRAMED_LIGHT_SIZE)
+            .finish()
+    }
 }
 
 impl TrafficLightData {

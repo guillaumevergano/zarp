@@ -23000,6 +23000,24 @@ impl Workspace {
             .platform_window(self.window_id)
             .map(|window| window.fullscreen_state())
             .unwrap_or_default();
+        // Zarp on Windows: in the framed layout the window buttons are round and sit at the top
+        // left, where macOS puts its traffic lights (26 px in, centered on the 54 px titlebar).
+        #[cfg(windows)]
+        if self.uses_framed_sidebar_layout(app) {
+            use crate::util::traffic_lights::windows::{
+                FRAMED_LIGHT_SIZE, render_framed_traffic_lights,
+            };
+            stack.add_positioned_child(
+                render_framed_traffic_lights(fullscreen_state, &self.traffic_light_mouse_states),
+                OffsetPositioning::offset_from_parent(
+                    vec2f(26., (FRAMED_TITLEBAR_HEIGHT - FRAMED_LIGHT_SIZE) / 2. + 1.),
+                    ParentOffsetBounds::WindowByPosition,
+                    ParentAnchor::TopLeft,
+                    ChildAnchor::TopLeft,
+                ),
+            );
+            return;
+        }
         stack.add_positioned_child(
             traffic_light_data.render(
                 fullscreen_state,

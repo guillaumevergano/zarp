@@ -47,10 +47,19 @@ pub enum ProjectEditModalEvent {
     },
 }
 
+/// The emoji field's hint, with the system's emoji picker shortcut.
+const EMOJI_PLACEHOLDER: &str = if cfg!(target_os = "macos") {
+    "🎮  (⌃⌘Space opens the emoji picker)"
+} else if cfg!(windows) {
+    "🎮  (Win+. opens the emoji picker)"
+} else {
+    "🎮"
+};
+
 impl ProjectEditModal {
     pub fn new(ctx: &mut ViewContext<Self>) -> Self {
         let name_editor = Self::add_editor("Project name", ctx);
-        let emoji_editor = Self::add_editor("🎮  (⌃⌘Space opens the emoji picker)", ctx);
+        let emoji_editor = Self::add_editor(EMOJI_PLACEHOLDER, ctx);
         let url_editor = Self::add_editor("http://localhost:5173", ctx);
         Self {
             name_editor,

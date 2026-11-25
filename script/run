@@ -150,6 +150,12 @@ if [[ "$OS_TYPE" = "Darwin" ]]; then
     exec ./script/macos/run "${MAC_ARGS[@]}"
   fi
 elif [[ "$OS_TYPE" = "Linux" ]] || [[ "$OS_TYPE" =~ ^(MINGW64_NT|MSYS_NT) ]]; then
+  if [[ "$OS_TYPE" =~ ^(MINGW64_NT|MSYS_NT) ]] && [[ "$WARP_CHANNEL" = "oss" ]]; then
+    # Zarp: the Windows build script (app/build.rs) names and brands the executable from
+    # these; without them it would carry Warp's name and the local channel's icon.
+    export CARGO_BIN_NAME="oss"
+    export WARP_APP_NAME="Zarp"
+  fi
   echo "Running cargo run --bin $WARP_BIN_NAME --features \"$FEATURES\" ${CARGO_PARAMS[*]}"
   if [[ ${#WARP_ARGS[@]} -gt 0 ]]; then
     cargo run --bin "$WARP_BIN_NAME" --features "$FEATURES" "${CARGO_PARAMS[@]}" -- "${WARP_ARGS[@]}"

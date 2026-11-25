@@ -1510,3 +1510,34 @@ fn test_row_shows_the_tab_name_over_an_older_pane_name() {
     assert_eq!(row_custom_name(None, Some("build")), Some("build"));
     assert_eq!(row_custom_name(None, None), None);
 }
+
+/// Zarp: a tab is named after its folder whichever separator the shell reports.
+#[test]
+fn test_folder_name_with_either_separator() {
+    use super::sidebar::last_path_component;
+    assert_eq!(last_path_component("/Users/me/proj"), Some("proj"));
+    assert_eq!(last_path_component("/Users/me/proj/"), Some("proj"));
+    assert_eq!(last_path_component(r"C:\Users\me\proj"), Some("proj"));
+    assert_eq!(last_path_component(r"C:\Users\me\proj\"), Some("proj"));
+    assert_eq!(last_path_component("/c/Users/me/proj"), Some("proj"));
+    assert_eq!(last_path_component("~"), Some("~"));
+    assert_eq!(last_path_component("/"), None);
+    assert_eq!(last_path_component(r"C:\"), None);
+}
+
+/// Zarp: a project counts as open when a shell is in its folder or below, not in a sibling
+/// whose name starts the same.
+#[test]
+fn test_project_folder_contains_its_subfolders_only() {
+    use super::sidebar::path_is_within;
+    assert!(path_is_within("/Users/me/proj", "/Users/me/proj"));
+    assert!(path_is_within("/Users/me/proj/app", "/Users/me/proj/"));
+    assert!(!path_is_within("/Users/me/project", "/Users/me/proj"));
+    assert!(path_is_within(r"C:\code\proj\app", r"C:\code\proj"));
+    assert!(path_is_within(r"C:\code\proj", "C:/code/proj"));
+    assert!(!path_is_within(r"C:\code\projet", r"C:\code\proj"));
+    assert_eq!(
+        path_is_within(r"c:\Code\Proj", r"C:\code\proj"),
+        cfg!(windows)
+    );
+}

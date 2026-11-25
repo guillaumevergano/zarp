@@ -38,6 +38,13 @@ use super::vertical_tabs::sidebar;
 
 /// How many repositories the page lists at most.
 const MAX_ENTRIES: usize = 12;
+
+/// The keys of the editor's `CmdEnter` (open with Claude) as each platform binds them.
+const OPEN_WITH_CLAUDE_KEYS: &str = if cfg!(target_os = "macos") {
+    "⌘↵"
+} else {
+    "Ctrl+Shift+↵"
+};
 const COLUMN_WIDTH: f32 = 560.;
 const ROW_HEIGHT: f32 = 48.;
 
@@ -292,7 +299,7 @@ fn claude_chip(
             alpha(colors.ink, 0.12)
         };
         Container::new(
-            Text::new_inline("Claude  ⌘↵".to_owned(), font, 12.)
+            Text::new_inline(format!("Claude  {OPEN_WITH_CLAUDE_KEYS}"), font, 12.)
                 .with_color(colors.ink)
                 .finish(),
         )
@@ -438,7 +445,9 @@ impl View for NewTabLauncher {
         column.add_child(
             Container::new(
                 Text::new_inline(
-                    "↑ ↓ choose · ↵ open · ⌘↵ open with Claude · esc plain shell".to_owned(),
+                    format!(
+                        "↑ ↓ choose · ↵ open · {OPEN_WITH_CLAUDE_KEYS} open with Claude · esc plain shell"
+                    ),
                     font,
                     12.,
                 )
