@@ -37,17 +37,37 @@ pub(crate) fn prompt_row_position_id(terminal_view_id: EntityId) -> String {
     format!("zarp:claude_prompt_row:{terminal_view_id}")
 }
 
+/// A row's text. Cells nothing was written to hold `\0`; on Windows, ConPTY leaves the spaces
+/// of Claude Code's lines that way (it moves the cursor instead of writing them), so they read
+/// as spaces here.
 fn row_text(grid: &BlockGrid, row: usize) -> Option<String> {
     let handler = grid.grid_handler();
     let row = handler.row(row)?;
-    Some((0..handler.columns()).map(|col| row[col].c).collect())
+    Some(
+        (0..handler.columns())
+            .map(|col| match row[col].c {
+                '\0' => ' ',
+                c => c,
+            })
+            .collect(),
+    )
 }
 
-/// A full-width `────` rule (a few cells of slack for a trailing blank).
+/// A full-width `────` rule (a few cells of slack for a trailing blank). Claude Code writes the
+/// session's name near the right end of the top rule once it has one (`──── name ─`).
 fn is_rule(text: &str) -> bool {
-    let total = text.chars().count();
+    let text = text.trim_end();
     let dashes = text.chars().take_while(|c| *c == '─').count();
-    total > 0 && dashes >= 20 && dashes + 2 >= text.trim_end().chars().count()
+    dashes >= 20 && text.ends_with('─')
+}
+
+/// The input box's first line: `❯ ` and the message, or `>` where Claude Code doubts the
+/// terminal's Unicode support (on Windows).
+fn is_prompt_line(text: &str) -> bool {
+    ["❯", ">"].iter().any(|marker| {
+        text.strip_prefix(marker)
+            .is_some_and(|rest| rest.starts_with(' ') || rest.is_empty())
+    })
 }
 
 /// Finds the last input box in `grid`'s output: two rules with a `❯ ` line right under the
@@ -75,7 +95,7 @@ pub(crate) fn find_claude_input_box(grid: &BlockGrid) -> Option<ClaudeInputBox> 
                     continue;
                 }
                 let prompt = row_text(grid, prompt_row)?;
-                if prompt.starts_with("❯ ") || prompt.trim_end() == "❯" {
+                if is_prompt_line(&prompt) {
                     return Some(ClaudeInputBox {
                         prompt_row,
                         lines: bottom - prompt_row,

@@ -6,8 +6,24 @@ fn rules_are_full_width_dashes() {
     assert!(is_rule(&format!("{}  ", "─".repeat(80))));
     assert!(!is_rule("❯ ligne un"));
     assert!(!is_rule(&format!("── Title {}", "─".repeat(60))));
+    assert!(is_rule(&format!(
+        "{} État d'avancement du projet ─",
+        "─".repeat(60)
+    )));
+    assert!(!is_rule(&format!("{} texte", "─".repeat(60))));
     assert!(!is_rule("───"));
     assert!(!is_rule(""));
+}
+
+#[test]
+fn prompt_lines_start_with_either_marker() {
+    assert!(is_prompt_line("❯ ligne un"));
+    assert!(is_prompt_line("> ligne un"));
+    assert!(is_prompt_line(">"));
+    assert!(is_prompt_line("❯     "));
+    assert!(!is_prompt_line(">> ligne"));
+    assert!(!is_prompt_line(" > ligne"));
+    assert!(!is_prompt_line("ligne"));
 }
 
 #[test]
