@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+#
+# Publie le site zarp-app.com (website/) sur le VPS, avec l'installeur Windows.
+#
+# Le site est assemblé dans target/website : les marqueurs {{VERSION}}, {{SHA256}}, {{SIZE_MB}}
+# et {{DATE}} de index.html sont remplacés d'après l'installeur, copié sous
+# downloads/ZarpSetup-<version>.exe. Sur le serveur, tout vit dans /var/www/zarp-app et
+# /etc/caddy/conf.d/zarp-app.caddy : les autres sites du VPS ne sont pas touchés. Caddy est
+# rechargé seulement si sa configuration est valide.
+#
+# Usage: ./script/deploy_website [--build-only] [--installer <chemin>]
+#   --build-only   Assemble target/website sans rien envoyer (pour relire la page en local).
+#   --installer    Installeur à publier (défaut : script/windows/Output/ZarpSetup.exe).
+#
+# Variables : ZARP_SITE_HOST (défaut root@217.15.170.29), ZARP_SITE_SSH_KEY (défaut
+# ~/.ssh/vainkeurz_vps).
+
+set -eo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")"/.. && pwd)"
+cd "${REPO_ROOT}"
+
+HOST="${ZARP_SITE_HOST:-root@217.15.170.29}"
+KEY="${ZARP_SITE_SSH_KEY:-$HOME/.ssh/vainkeurz_vps}"
+REMOTE_DIR=/var/www/zarp-app
+INSTALLER=script/windows/Output/ZarpSetup.exe
+BUILD_ONLY=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --build-only) BUILD_ONLY=1 ;;
+    --installer) INSTALLER="$2"; shift ;;
+    *) echo "Option inconnue : $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+[[ -f "${INSTALLER}" ]] || { echo "Installeur introuvable : ${INSTALLER} (lancer script/windows/bundle.ps1 -CHANNEL oss)" >&2; exit 1; }
+
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)"
+SHA256="$(sha256sum "${INSTALLER}" | cut -d' ' -f1)"
+SIZE_MB="$(( ($(wc -c < "${INSTALLER}") + 524287) / 1048576 ))"
+DATE="$(date -r "${INSTALLER}" '+%B %-d, %Y')"
+SETUP_NAME="ZarpSetup-${VERSION}.exe"
+
+OUT=target/website
+rm -rf "${OUT}"
+mkdir -p "${OUT}"
+cp -R website/assets website/style.css "${OUT}/"
+sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{SHA256}}/${SHA256}/g" \
+    -e "s/{{SIZE_MB}}/${SIZE_MB}/g" -e "s/{{DATE}}/${DATE}/g" \
+    website/index.html > "${OUT}/index.html"
+if grep -q '{{' "${OUT}/index.html"; then
+  echo "Marqueur non remplacé dans index.html :" >&2
+  grep -n '{{' "${OUT}/index.html" >&2
+  exit 1
+fi
+echo "Site assemblé dans ${OUT} (Zarp ${VERSION}, ${SIZE_MB} Mo, sha256 ${SHA256})."
+
+if [[ "${BUILD_ONLY}" == 1 ]]; then
+  exit 0
+fi
+
+SSH=(ssh -i "${KEY}" -o IdentitiesOnly=yes -o BatchMode=yes "${HOST}")
+
+"${SSH[@]}" "mkdir -p ${REMOTE_DIR}/site/downloads"
+
+# L'installeur n'est envoyé que s'il manque ou diffère (136 Mo).
+REMOTE_SHA="$("${SSH[@]}" "sha256sum ${REMOTE_DIR}/site/downloads/${SETUP_NAME} 2>/dev/null | cut -d' ' -f1" || true)"
+if [[ "${REMOTE_SHA}" != "${SHA256}" ]]; then
+  echo "Envoi de ${SETUP_NAME}..."
+  scp -i "${KEY}" -o IdentitiesOnly=yes -o BatchMode=yes "${INSTALLER}" "${HOST}:${REMOTE_DIR}/site/downloads/${SETUP_NAME}.part"
+  "${SSH[@]}" "cd ${REMOTE_DIR}/site/downloads && echo '${SHA256}  ${SETUP_NAME}.part' | sha256sum -c --quiet && mv ${SETUP_NAME}.part ${SETUP_NAME}"
+else
+  echo "${SETUP_NAME} est déjà en ligne."
+fi
+
+echo "Envoi des pages..."
+tar -C "${OUT}" -cf - . | "${SSH[@]}" "tar -C ${REMOTE_DIR}/site --no-same-owner -xf - && chmod -R a+rX ${REMOTE_DIR}"
+
+echo "Configuration de Caddy..."
+"${SSH[@]}" "cat > /etc/caddy/conf.d/zarp-app.caddy.new" < website/zarp-app.caddy
+"${SSH[@]}" bash -s <<'EOF'
+set -e
+cd /etc/caddy/conf.d
+if cmp -s zarp-app.caddy.new zarp-app.caddy; then
+  rm zarp-app.caddy.new
+  echo "Configuration inchangée."
+  exit 0
+fi
+[ -f zarp-app.caddy ] && cp zarp-app.caddy "zarp-app.caddy.bak-$(date +%Y%m%d-%H%M%S)"
+mv zarp-app.caddy.new zarp-app.caddy
+if caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/zarp-caddy-validate.log 2>&1; then
+  systemctl reload caddy
+  echo "Caddy rechargé."
+else
+  cat /tmp/zarp-caddy-validate.log
+  latest="$(ls -t zarp-app.caddy.bak-* 2>/dev/null | head -1)"
+  if [ -n "$latest" ]; then mv "$latest" zarp-app.caddy; else rm zarp-app.caddy; fi
+  echo "Configuration invalide : ancienne version remise, Caddy non rechargé." >&2
+  exit 1
+fi
+EOF
+
+echo "En ligne : https://zarp-app.com/"
