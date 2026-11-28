@@ -3,6 +3,7 @@
 # hardened runtime, DMG. Notarization is a separate step that only runs with --notarize.
 #
 #   script/release_macos [--host <ssh-host>] [--universal] [--skip-build] [--notarize] [--dry-run]
+#                        [--self-signed]
 #
 # --host        Build on another Mac over ssh (the tree at HEAD is copied there with git archive,
 #               the bundle is copied back). Signing always happens here, where the keychain is.
@@ -11,6 +12,10 @@
 # --notarize    Submit the DMG to Apple, wait, staple and validate. Without it nothing leaves
 #               this machine.
 # --dry-run     Check the toolchain and the signing identity and print each step, run nothing.
+# --self-signed Zarp, without a Developer ID: sign with the "Zarp Dev" (or "Varp Dev") certificate
+#               of the login keychain, else ad hoc, without the hardened runtime (only needed for
+#               notarization; its library validation would refuse a self-signed bundle). Gatekeeper
+#               asks for "Open Anyway" on first launch. Not compatible with --notarize.
 #
 # Environment:
 #   HARP_SIGN_IDENTITY  codesign identity. Default: the only "Developer ID Application" identity
@@ -26,7 +31,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-HOST="" UNIVERSAL=false SKIP_BUILD=false NOTARIZE=false DRY_RUN=false
+HOST="" UNIVERSAL=false SKIP_BUILD=false NOTARIZE=false DRY_RUN=false SELF_SIGNED=false
 while (($#)); do
   case "$1" in
     --host) HOST="${2:?--host needs an ssh host}"; shift 2 ;;
@@ -34,7 +39,8 @@ while (($#)); do
     --skip-build) SKIP_BUILD=true; shift ;;
     --notarize) NOTARIZE=true; shift ;;
     --dry-run) DRY_RUN=true; shift ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    --self-signed) SELF_SIGNED=true; shift ;;
+    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -63,7 +69,11 @@ for tool in codesign hdiutil xcrun git; do
 done
 [[ -f "$ENTITLEMENTS" ]] || { echo "missing $ENTITLEMENTS" >&2; exit 1; }
 
-if [[ -n "${HARP_SIGN_IDENTITY:-}" ]]; then
+if [[ $SELF_SIGNED == true ]]; then
+  [[ $NOTARIZE == false ]] || { echo "--self-signed cannot be notarized" >&2; exit 1; }
+  IDENTITY="$(security find-identity -p codesigning | grep -E '"(Zarp|Varp) Dev"' | awk '{print $2}' | head -1)"
+  IDENTITY="${IDENTITY:--}"
+elif [[ -n "${HARP_SIGN_IDENTITY:-}" ]]; then
   IDENTITY="$HARP_SIGN_IDENTITY"
 else
   matches="$(security find-identity -v -p codesigning | grep '"Developer ID Application' || true)"
@@ -116,10 +126,15 @@ if [[ $DRY_RUN == false && ! -d "$APP" ]]; then
 fi
 
 # --- Sign ------------------------------------------------------------------------------------
-step "Sign with the hardened runtime"
 # --deep also signs the dock tile plugin and bundled helpers with the same identity.
-run codesign --force --deep --options runtime --timestamp \
-  --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
+if [[ $SELF_SIGNED == true ]]; then
+  step "Sign (self-signed, no hardened runtime)"
+  run codesign --force --deep --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
+else
+  step "Sign with the hardened runtime"
+  run codesign --force --deep --options runtime --timestamp \
+    --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
+fi
 run codesign --verify --deep --strict --verbose=2 "$APP"
 
 # --- DMG -------------------------------------------------------------------------------------
@@ -136,7 +151,11 @@ run cp -R "$APP" "$STAGE/"
 run ln -s /Applications "$STAGE/Applications"
 run hdiutil create -volname Zarp -srcfolder "$STAGE" -fs APFS -format UDZO "$DMG"
 run rm -rf "$STAGE"
-run codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+if [[ $SELF_SIGNED == true ]]; then
+  run codesign --force --sign "$IDENTITY" "$DMG"
+else
+  run codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+fi
 
 # --- Notarize (explicit) ---------------------------------------------------------------------
 if [[ $NOTARIZE == true ]]; then

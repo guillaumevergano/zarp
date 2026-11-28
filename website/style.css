@@ -208,10 +208,37 @@ section { padding: 72px 0; }
 .card.dark p { color: var(--night-muted); }
 .card.dark .icon { background: rgba(255, 0, 130, 0.14); color: var(--pink-soft); box-shadow: none; }
 
-/* ---------- Téléchargement ---------- */
-.download-box {
-  display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: stretch;
+/* ---------- Pourquoi Zarp ---------- */
+.shot-caption { margin: 18px auto 0; max-width: 640px; text-align: center; font-size: 15px; color: var(--muted); }
+.session span code { font-size: 11px; color: var(--violet); }
+.session.needs span code { color: #A3004F; }
+.benefits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.benefit {
+  padding: 30px; border-radius: 22px;
+  background: #fff; border: 1px solid var(--panel-border);
+  box-shadow: 0 10px 30px -12px rgba(59, 35, 112, 0.18);
 }
+.benefit .icon { background: #FFE3F1; color: var(--pink-button); box-shadow: none; }
+.benefit h3 { margin: 16px 0 8px; font-size: 22px; letter-spacing: -0.01em; color: var(--title); }
+.benefit p { margin: 0; color: var(--muted); font-size: 16px; }
+.benefit p b { color: var(--pink-button); }
+
+/* ---------- Comment ça marche ---------- */
+.how { background: var(--night); color: var(--night-text); }
+.how .section-head h2 { color: #fff; }
+.how .kicker { color: var(--pink-soft); }
+.timeline { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.timeline li { padding: 26px; border-radius: 22px; background: var(--night-card); border: 1px solid var(--night-line); }
+.timeline h3 { margin: 14px 0 8px; font-size: 19px; color: #fff; }
+.timeline p { margin: 0; color: var(--night-muted); font-size: 15.5px; }
+.timeline b { color: var(--pink-soft); font-weight: 600; }
+.t-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pink-button); color: #fff; font-weight: 700; }
+
+/* ---------- Téléchargement ---------- */
+.downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
+.dl-card { display: flex; flex-direction: column; gap: 22px; }
+.dl-card .steps { padding: 0 6px; }
+.other-platforms { margin: 28px 0 0; font-size: 15px; color: var(--muted); }
 .dl-main { padding: 34px; border-radius: 22px; background: var(--night); color: #fff; border: 1px solid var(--night-border); position: relative; overflow: hidden; }
 .dl-main::before { content: ""; position: absolute; inset: auto -80px -120px auto; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(rgba(255, 0, 130, 0.35), transparent 70%); }
 .dl-main h3 { margin: 0 0 6px; font-size: 26px; }
@@ -223,12 +250,6 @@ section { padding: 72px 0; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--violet); font-weight: 700; font-size: 13px; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(59, 35, 112, 0.12); }
 .steps li b { color: var(--ink); }
 .card h3.first { margin-top: 0; }
-.platforms { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.platform { padding: 20px 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--panel-border); font-size: 15px; color: var(--muted); }
-.platform b { display: block; margin-bottom: 4px; color: var(--title); font-size: 16px; }
-.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; vertical-align: 2px; }
-.tag.ok { background: #E4F7EA; color: #1E7A3C; }
-.tag.soon { background: #EFE8FC; color: var(--violet); }
 
 /* ---------- Pied de page ---------- */
 .credits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -243,8 +264,7 @@ footer a { color: var(--muted); }
   .side { display: none; }
   .features { grid-template-columns: 1fr 1fr; }
   .card.wide { grid-column: span 2; }
-  .download-box, .credits { grid-template-columns: 1fr; }
-  .platforms { grid-template-columns: 1fr; }
+  .downloads, .credits, .benefits, .timeline { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   body { font-size: 16px; }
@@ -254,6 +274,7 @@ footer a { color: var(--muted); }
   .card.wide { grid-column: auto; }
   section { padding: 52px 0; }
   .dl-main { padding: 26px; }
+  .benefit { padding: 24px; }
   .term-body { padding: 14px; font-size: 13px; }
   .term-head span { display: none; }
   .input { margin: 4px 14px 14px; }
