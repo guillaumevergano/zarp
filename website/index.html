@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zarp — don't wait for your agent, keep shipping</title>
+  <meta name="description" content="Zarp is a terminal for Claude Code and Codex. Run agents on several projects and worktrees at once, see which one needs you, what each costs and which branch it's on. Free for Mac and Windows.">
+  <meta name="theme-color" content="#2A1850">
+  <link rel="canonical" href="https://zarp-app.com/">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/zarp-icon-32.png">
+  <link rel="apple-touch-icon" href="assets/zarp-icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://zarp-app.com/">
+  <meta property="og:title" content="Zarp — don't wait for your agent, keep shipping">
+  <meta property="og:description" content="Run Claude Code and Codex on several projects and worktrees at once, and always know which one needs you. Free for Mac and Windows.">
+  <meta property="og:image" content="https://zarp-app.com/assets/zarp-icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="preload" href="assets/fonts/DMSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css?v={{VERSION}}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="assets/zarp-icon-180.png" alt="" width="36" height="36">Zarp</a>
+    <nav>
+      <a href="#why">Why Zarp</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="https://github.com/guillaumevergano/zarp">Source</a>
+      <a class="button button-primary button-small" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <span class="eyebrow"><span class="dot"></span>Free &amp; open source · Mac and Windows</span>
+    <h1>Don't wait for your agent. <em>Keep shipping.</em></h1>
+    <p class="lede">Zarp is a terminal for Claude Code and Codex. Run agents on several projects and worktrees at once: while one is thinking, you're already prompting the next. Zarp tells you which one needs you, what each one costs and which branch it's on.</p>
+    <div class="hero-actions" data-os-order>
+      <a class="button button-primary" data-os="mac" href="/downloads/Zarp-{{VERSION}}.dmg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="button button-ghost" data-os="windows" href="/downloads/ZarpSetup-{{VERSION}}.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        Download for Windows
+      </a>
+    </div>
+    <p class="hero-note">Version {{VERSION}} · macOS 11+ on Apple Silicon · Windows 10 and 11 (64-bit) · Free, no account</p>
+  </div>
+
+  <div class="shot wrap" aria-label="A Zarp window: agents running on several projects and worktrees in the sidebar, a Claude Code conversation in the terminal">
+    <div class="window">
+      <aside class="side" aria-hidden="true">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="side-label">Projects</div>
+        <div class="project">🛰️ orbit-api <small>:3000</small></div>
+        <div class="project">🎨 design-site <small>:5173</small></div>
+        <div class="side-label">Needs you</div>
+        <div class="session needs"><i class="state needs"></i><b>billing-fix</b><em class="badge hot">Opus · 84%</em><span>orbit-api · <code>fix/billing</code> · wants to run a migration</span></div>
+        <div class="side-label">Working</div>
+        <div class="session active"><i class="state working"></i><b>rate-limit</b><em class="badge">Opus · 41%</em><span>orbit-api · <code>feat/rate-limit</code> · running tests</span></div>
+        <div class="session"><i class="state working"></i><b>search-index</b><em class="badge">Codex</em><span>orbit-api · <code>main</code> · editing 3 files</span></div>
+        <div class="side-label">Done</div>
+        <div class="session"><i class="state done"></i><b>landing-copy</b><em class="badge">Sonnet · 22%</em><span>design-site · <code>main</code> · finished in 4 min</span></div>
+        <div class="side-foot">
+          <span class="plus">+</span>
+          <span class="rings" title="5-hour and weekly usage">
+            <span class="ring" style="--c:#FF0082;--v:64"></span>
+            <span class="ring" style="--c:#B9A3EC;--v:38"></span>
+          </span>
+        </div>
+      </aside>
+
+      <div class="term" aria-hidden="true">
+        <div class="term-head">
+          <b>rate-limit</b>
+          <span>~/code/orbit-api · feat/rate-limit · Opus</span>
+          <span class="pill">Working</span>
+        </div>
+        <div class="term-body">
+          <div class="bubble">Add rate limiting to the public endpoints and make sure the tests pass.</div>
+          <div class="reply">I'll add a token-bucket limiter as middleware, then run the test suite.</div>
+          <div class="tool">
+            <header><b>Edit</b> src/middleware/rate_limit.rs · +48 lines</header>
+            <pre><i>❯</i> cargo build --release
+   Compiling orbit-api v0.4.2
+    Finished release in 18.4s</pre>
+          </div>
+          <div class="tool live">
+            <header>Running tests · 1m 12s · 8.3k tokens</header>
+            <div class="progress"><i></i></div>
+          </div>
+        </div>
+        <div class="input">
+          <span class="prompt">&gt;</span>
+          <span class="typed">also log the client ip when a request is refused</span>
+          <span class="act" title="Clear the message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></span>
+          <span class="act stop" title="Stop Claude"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <p class="shot-caption">Four agents, two projects, three branches. One needs you, two are working, one is done, and you're already typing the next prompt.</p>
+  </div>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Why Zarp</span>
+        <h2>Stop watching a spinner.</h2>
+        <p>A coding agent spends minutes on every prompt. With one terminal, you wait. With Zarp, you start the next task elsewhere, and come back exactly when you're needed.</p>
+      </div>
+
+      <div class="benefits">
+        <article class="benefit">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-9.5 5"/></svg></div>
+          <h3>Work on several things at once</h3>
+          <p>Run Claude Code and Codex on different projects, or on several worktrees of the same repository, side by side. No more waiting for one prompt to finish before you start the next.</p>
+        </article>
+        <article class="benefit">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 13 2 2 4-4"/></svg></div>
+          <h3>See where everything stands</h3>
+          <p>Your projects are one click away, and every session is sorted by what it needs: <b>needs you</b>, working, done. You know at a glance what is moving and what is waiting on you.</p>
+        </article>
+        <article class="benefit">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3h4v4"/></svg></div>
+          <h3>Know what each agent costs</h3>
+          <p>Model, context used and cost of each Claude session, the branch it works on, and your 5-hour and weekly limits, always in view. No surprises at the end of the week.</p>
+        </article>
+        <article class="benefit">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></div>
+          <h3>Organised, and calm</h3>
+          <p>Nothing gets forgotten in a lost tab. A notification tells you when an agent needs you, so your head stays free for the work that matters. More done, less juggling.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="how">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">How it works</span>
+        <h2>Three tasks in the time of one.</h2>
+      </div>
+      <ol class="timeline">
+        <li>
+          <span class="t-num">1</span>
+          <h3>Start a task in a worktree</h3>
+          <p>Right-click a project, pick <b>New worktree with Claude</b>, and give Claude its task. It works on its own branch, without touching your main checkout.</p>
+        </li>
+        <li>
+          <span class="t-num">2</span>
+          <h3>Move on right away</h3>
+          <p>While Claude works, open another project or another worktree and start the next agent. Each one gets its own tab, its own branch, its own context.</p>
+        </li>
+        <li>
+          <span class="t-num">3</span>
+          <h3>Come back when you're needed</h3>
+          <p>When an agent asks for permission or finishes, its row jumps to <b>needs you</b> or <b>done</b> and you get a notification. Answer, review, merge, and keep going.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Features</span>
+        <h2>Everything you need around your agents.</h2>
+        <p>Zarp is a full terminal first: fast, GPU-rendered, with blocks, completions and split panes. On top of it, a sidebar made for the way you work with agents.</p>
+      </div>
+
+      <div class="features">
+        <article class="card wide dark">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M5.5 8h1M5.5 11h1M5.5 14h1"/></svg></div>
+          <h3>Every session, sorted by what it needs</h3>
+          <p>Claude Code and Codex sessions are grouped in the sidebar: <b style="color:#FF8CC4">needs you</b>, working, done. When an agent asks for permission or finishes, you see it immediately and get a notification, even from another tab.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m12 11 1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 13.3l2-.3z"/></svg></div>
+          <h3>Favourite projects</h3>
+          <p>Pin your projects with an emoji and their local URL. One click opens a tab in the folder, or starts Claude there.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-9.5 5"/></svg></div>
+          <h3>Worktrees with Claude</h3>
+          <p>A new git worktree and a Claude session in it, from the project menu, so parallel tasks never step on each other.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3h4v4"/></svg></div>
+          <h3>Model, context and usage</h3>
+          <p>Each Claude session shows its model and how full its context is. Gauges track your 5-hour and weekly limits.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></div>
+          <h3>Clear and stop, in the prompt</h3>
+          <p>Clear the whole message without interrupting Claude (<kbd data-mod>Ctrl</kbd><kbd data-shift>Shift</kbd><kbd>⌫</kbd>), or stop it (<kbd data-mod>Ctrl</kbd><kbd>.</kbd>).</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+          <h3>Recent repositories</h3>
+          <p><kbd data-mod>Ctrl</kbd><kbd>T</kbd> lists the repositories you worked in last. <kbd>Enter</kbd> for a terminal, <kbd data-mod>Ctrl</kbd><kbd>Enter</kbd> for Claude.</p>
+        </article>
+        <article class="card wide">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div>
+          <h3>Ceramic night, out of the box</h3>
+          <p>A calm lavender sidebar next to a deep violet terminal, with DM Sans and JetBrains Mono bundled. Claude Code gets a matching theme. Contrast is enforced on every colour, so everything stays readable.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Download</span>
+        <h2>Get Zarp for Mac or Windows.</h2>
+        <p>Free, no account needed. Bring your own Claude Code or Codex: Zarp runs the CLIs you already have.</p>
+      </div>
+
+      <div class="downloads" data-os-order>
+        <div class="dl-card" data-os="mac">
+          <div class="dl-main">
+            <h3>Zarp for Mac</h3>
+            <p class="meta">Version {{VERSION}} · macOS 11 or later, Apple Silicon · {{MAC_SIZE_MB}} MB</p>
+            <a class="button button-primary" href="/downloads/Zarp-{{VERSION}}.dmg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+              Download Zarp.dmg
+            </a>
+            <p class="hash"><b>SHA-256</b>{{MAC_SHA256}}</p>
+          </div>
+          <ol class="steps">
+            <li><b>Open the DMG</b> and drag Zarp to Applications.</li>
+            <li><b>macOS will block the first launch.</b> Zarp isn't notarized by Apple yet. Open Zarp once, click <b>Done</b>, then go to <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.</li>
+            <li><b>Run <code>claude</code> or <code>codex</code></b> in a tab. The sidebar picks the session up on its own.</li>
+          </ol>
+        </div>
+
+        <div class="dl-card" data-os="windows">
+          <div class="dl-main">
+            <h3>Zarp for Windows</h3>
+            <p class="meta">Version {{VERSION}} · Windows 10 and 11, 64-bit · {{WIN_SIZE_MB}} MB</p>
+            <a class="button button-primary" href="/downloads/ZarpSetup-{{VERSION}}.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+              Download ZarpSetup.exe
+            </a>
+            <p class="hash"><b>SHA-256</b>{{WIN_SHA256}}</p>
+          </div>
+          <ol class="steps">
+            <li><b>Run ZarpSetup.exe.</b> It installs for your user only, no administrator rights needed.</li>
+            <li><b>Windows may warn you.</b> The installer isn't code-signed yet, so SmartScreen shows “Windows protected your PC”. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+            <li><b>Run <code>claude</code> or <code>codex</code></b> in a tab. The sidebar picks the session up on its own.</li>
+          </ol>
+        </div>
+      </div>
+
+      <p class="other-platforms">Intel Mac or Linux? Zarp builds from <a href="https://github.com/guillaumevergano/zarp">source</a> (<code>./script/run</code>). Released {{DATE}}.</p>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Open source</span>
+        <h2>Standing on good shoulders.</h2>
+      </div>
+      <div class="credits">
+        <div class="card">
+          <h3 class="first">Built on Warp and HARP</h3>
+          <p>Zarp is a fork of <a href="https://github.com/dominikmartn/harp">HARP</a>, itself a fork of the open-source <a href="https://github.com/warpdotdev/warp">Warp</a> terminal. Zarp is an independent project and is not affiliated with or endorsed by Warp.</p>
+        </div>
+        <div class="card">
+          <h3 class="first">Source code</h3>
+          <p>The complete source of every release is on <a href="https://github.com/guillaumevergano/zarp">GitHub</a>, under the same licences as Warp (AGPL-3.0 and MIT). Fonts: DM Sans and JetBrains Mono, under the SIL Open Font License.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Zarp · Made by Guillaume Vergano</span>
+    <nav>
+      <a href="https://github.com/guillaumevergano/zarp">GitHub</a>
+      <a href="https://github.com/guillaumevergano/zarp/blob/main/LICENSE-AGPL">Licence</a>
+      <a href="#download">Download</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // Le système du visiteur passe en premier (boutons et cartes) ; les raccourcis s'affichent en ⌘ sur Mac.
+  (function () {
+    var p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "").toLowerCase();
+    var os = /win/.test(p) ? "windows" : "mac";
+    document.querySelectorAll("[data-os-order]").forEach(function (box) {
+      var first = box.querySelector('[data-os="' + os + '"]');
+      if (first) box.insertBefore(first, box.firstElementChild);
+      box.querySelectorAll(".hero-actions > .button").forEach(function (b) {
+        var own = b.getAttribute("data-os") === os;
+        b.classList.toggle("button-primary", own);
+        b.classList.toggle("button-ghost", !own);
+      });
+    });
+    if (os === "mac") {
+      document.querySelectorAll("kbd[data-mod]").forEach(function (k) { k.textContent = "⌘"; });
+      document.querySelectorAll("kbd[data-shift]").forEach(function (k) { k.textContent = "⇧"; });
+    }
+  })();
+</script>
+</body>
+</html>
