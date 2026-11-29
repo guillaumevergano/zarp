@@ -2,15 +2,19 @@
 #
 # Publie le site zarp-app.com (website/) sur le VPS, avec l'installeur Windows et le DMG Mac.
 #
-# Le site est assemblé dans target/website : les marqueurs {{VERSION}}, {{WIN_SHA256}},
-# {{WIN_SIZE_MB}}, {{MAC_SHA256}}, {{MAC_SIZE_MB}} et {{DATE}} de index.html sont remplacés
-# d'après les deux fichiers, copiés sous downloads/ZarpSetup-<version>.exe et
+# Le site est assemblé dans target/website, une page par langue : l'anglais à la racine, le
+# français sous fr/, l'espagnol sous es/. website/index.html est le gabarit ; ses marqueurs
+# {{t:clé}} prennent les textes de website/i18n/<langue>.txt (une ligne « clé|valeur » par texte),
+# puis {{VERSION}}, {{WIN_SHA256}}, {{WIN_SIZE_MB}}, {{MAC_SHA256}}, {{MAC_SIZE_MB}} et {{DATE}}
+# sont remplacés d'après les deux fichiers, copiés sous downloads/ZarpSetup-<version>.exe et
 # downloads/Zarp-<version>.dmg. Sur le serveur, tout vit dans /var/www/zarp-app et
 # /etc/caddy/conf.d/zarp-app.caddy : les autres sites du VPS ne sont pas touchés. Caddy est
 # rechargé seulement si sa configuration est valide.
 #
 # Usage: ./script/deploy_website [--build-only] [--installer <chemin>] [--dmg <chemin>]
-#   --build-only   Assemble target/website sans rien envoyer (pour relire la page en local).
+#   --build-only   Assemble target/website sans rien envoyer, pour relire la page en local
+#                  (`python3 -m http.server -d target/website`). Sans DMG ni installeur sous la
+#                  main, tailles et SHA-256 sont remplacés par un tiret.
 #   --installer    Installeur Windows (défaut : script/windows/Output/ZarpSetup.exe). S'il
 #                  manque (DMG fait sur le Mac, installeur fait sur le PC), celui de la même
 #                  version déjà en ligne est gardé : son SHA-256 et sa taille sont lus sur le VPS.
@@ -44,7 +48,10 @@ done
 
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)"
 DMG="${DMG:-dist/Zarp-${VERSION}.dmg}"
-[[ -f "${DMG}" ]] || { echo "DMG introuvable : ${DMG} (lancer script/release_macos --self-signed)" >&2; exit 1; }
+if [[ ! -f "${DMG}" && "${BUILD_ONLY}" == 0 ]]; then
+  echo "DMG introuvable : ${DMG} (lancer script/release_macos --self-signed)" >&2
+  exit 1
+fi
 
 sha256_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 size_mb_of() { echo "$(( ($(wc -c < "$1") + 524287) / 1048576 ))"; }
@@ -53,7 +60,11 @@ SSH=(ssh -i "${KEY}" -o IdentitiesOnly=yes -o BatchMode=yes "${HOST}")
 SETUP_NAME="ZarpSetup-${VERSION}.exe"
 DMG_NAME="Zarp-${VERSION}.dmg"
 
-if [[ -f "${INSTALLER}" ]]; then
+if [[ "${BUILD_ONLY}" == 1 && ! ( -f "${DMG}" && -f "${INSTALLER}" ) ]]; then
+  # Relecture locale sans les deux fichiers : rien à mesurer.
+  WIN_SHA256="-"; WIN_SIZE_MB="-"; MAC_SHA256="-"; MAC_SIZE_MB="-"
+  DATE="$(date '+%Y-%m-%d')"
+elif [[ -f "${INSTALLER}" ]]; then
   WIN_SHA256="$(sha256_of "${INSTALLER}")"
   WIN_SIZE_MB="$(size_mb_of "${INSTALLER}")"
   NEWEST="${INSTALLER}"; [[ "${DMG}" -nt "${INSTALLER}" ]] && NEWEST="${DMG}"
@@ -66,24 +77,56 @@ else
   NEWEST="${DMG}"
   echo "Installeur Windows : ${SETUP_NAME} déjà en ligne, gardé tel quel."
 fi
-MAC_SHA256="$(sha256_of "${DMG}")"
-MAC_SIZE_MB="$(size_mb_of "${DMG}")"
-# Date du plus récent des deux fichiers.
-DATE="$(date -r "${NEWEST}" '+%B %-d, %Y')"
+if [[ -z "${MAC_SHA256:-}" ]]; then
+  MAC_SHA256="$(sha256_of "${DMG}")"
+  MAC_SIZE_MB="$(size_mb_of "${DMG}")"
+  # Date du plus récent des deux fichiers, sans nom de mois : la même dans les trois langues.
+  DATE="$(date -r "${NEWEST}" '+%Y-%m-%d')"
+fi
 
 OUT=target/website
 rm -rf "${OUT}"
 mkdir -p "${OUT}"
-cp -R website/assets website/style.css "${OUT}/"
-sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{DATE}}/${DATE}/g" \
-    -e "s/{{WIN_SHA256}}/${WIN_SHA256}/g" -e "s/{{WIN_SIZE_MB}}/${WIN_SIZE_MB}/g" \
-    -e "s/{{MAC_SHA256}}/${MAC_SHA256}/g" -e "s/{{MAC_SIZE_MB}}/${MAC_SIZE_MB}/g" \
-    website/index.html > "${OUT}/index.html"
-if grep -q '{{' "${OUT}/index.html"; then
-  echo "Marqueur non remplacé dans index.html :" >&2
-  grep -n '{{' "${OUT}/index.html" >&2
-  exit 1
-fi
+cp -R website/assets website/style.css website/demo.js "${OUT}/"
+
+# Remplace chaque {{t:clé}} du gabarit par le texte de la langue ; une clé absente arrête tout.
+translate() { # <langue>
+  awk '
+    NR == FNR {
+      bar = index($0, "|")
+      if ($0 !~ /^#/ && bar > 1) text[substr($0, 1, bar - 1)] = substr($0, bar + 1)
+      next
+    }
+    {
+      line = $0; out = ""
+      while ((start = index(line, "{{t:")) > 0) {
+        rest = substr(line, start + 4)
+        stop = index(rest, "}}")
+        key = substr(rest, 1, stop - 1)
+        if (!(key in text)) { printf "Texte manquant : %s\n", key > "/dev/stderr"; failed = 1 }
+        out = out substr(line, 1, start - 1) text[key]
+        line = substr(rest, stop + 2)
+      }
+      print out line
+    }
+    END { exit failed }
+  ' "website/i18n/$1.txt" website/index.html
+}
+
+for LANGUAGE in en fr es; do
+  PAGE="${OUT}/${LANGUAGE}/index.html"
+  [[ "${LANGUAGE}" == en ]] && PAGE="${OUT}/index.html"
+  mkdir -p "$(dirname "${PAGE}")"
+  translate "${LANGUAGE}" | sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{DATE}}/${DATE}/g" \
+      -e "s/{{WIN_SHA256}}/${WIN_SHA256}/g" -e "s/{{WIN_SIZE_MB}}/${WIN_SIZE_MB}/g" \
+      -e "s/{{MAC_SHA256}}/${MAC_SHA256}/g" -e "s/{{MAC_SIZE_MB}}/${MAC_SIZE_MB}/g" \
+      > "${PAGE}"
+  if grep -q '{{' "${PAGE}"; then
+    echo "Marqueur non remplacé dans ${PAGE} :" >&2
+    grep -n '{{' "${PAGE}" >&2
+    exit 1
+  fi
+done
 echo "Site assemblé dans ${OUT} (Zarp ${VERSION} ; Windows ${WIN_SIZE_MB} Mo, sha256 ${WIN_SHA256} ; Mac ${MAC_SIZE_MB} Mo, sha256 ${MAC_SHA256})."
 
 if [[ "${BUILD_ONLY}" == 1 ]]; then
