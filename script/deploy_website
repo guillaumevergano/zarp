@@ -79,7 +79,7 @@ if [[ -z "${MAC_SHA256:-}" && ! -f "${DMG}" ]]; then
   # Pas de DMG ici : celui de la même version déjà en ligne est gardé ; sans lui, la page sort
   # sans la carte Mac (bloc entre <!--mac--> et <!--/mac--> du gabarit).
   REMOTE_DMG="${REMOTE_DIR}/site/downloads/${DMG_NAME}"
-  read -r MAC_SHA256 MAC_BYTES < <("${SSH[@]}" "test -f ${REMOTE_DMG} && echo \$(sha256sum ${REMOTE_DMG} | cut -d' ' -f1) \$(stat -c %s ${REMOTE_DMG})" || true)
+  read -r MAC_SHA256 MAC_BYTES < <("${SSH[@]}" "test -f ${REMOTE_DMG} && echo \$(sha256sum ${REMOTE_DMG} | cut -d' ' -f1) \$(stat -c %s ${REMOTE_DMG})" || true) || true
   if [[ -n "${MAC_SHA256:-}" ]]; then
     MAC_SIZE_MB="$(( (MAC_BYTES + 524287) / 1048576 ))"
     echo "DMG Mac : ${DMG_NAME} déjà en ligne, gardé tel quel."
