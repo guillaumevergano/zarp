@@ -26,7 +26,6 @@
 <body>
 
 <svg class="sprite" aria-hidden="true">
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="15" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
@@ -65,19 +64,14 @@
       <a href="/fr/" hreflang="fr" lang="fr" {{t:cur_fr}}>FR</a>
       <a href="/es/" hreflang="es" lang="es" {{t:cur_es}}>ES</a>
     </span>
-    <a class="button button-small" href="#get">{{t:nav_get}} <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+    <a class="button button-small" href="#get">{{t:nav_get}} <span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></a>
   </nav>
 </header>
 
 <main>
   <section class="hero" id="home">
-    <div class="eyebrow eyebrow-pill"><span class="dot"></span>{{t:hero_eyebrow}}</div>
+    <div class="eyebrow eyebrow-pill"><span class="status-cycle" aria-hidden="true"><span class="st-working"></span><span class="st-needs"></span><span class="st-dot"></span><svg class="i st-done"><use href="#i-check"/></svg></span>{{t:hero_eyebrow}}</div>
     <h1>{{t:hero_h1}}</h1>
-    <p>{{t:hero_p}}</p>
-    <div class="hero-actions">
-      <a class="button" href="#get"><svg class="i"><use href="#i-download"/></svg>{{t:hero_get}}</a>
-      <a class="button button-secondary" href="#demo-section" id="hero-play"><svg class="i"><use href="#i-play"/></svg>{{t:hero_play}}</a>
-    </div>
     <div class="reassurance">{{t:hero_note}}</div>
   </section>
 
@@ -90,11 +84,10 @@
       </div>
     </div>
     <div class="zw" id="demo"><noscript><p class="zw-noscript">{{t:demo_noscript}}</p></noscript></div>
-    <p class="demo-hint">{{t:demo_hint}}</p>
     <div class="benefits">
-      <div><svg class="i"><use href="#i-layers"/></svg><strong>{{t:b1_t}}</strong><span>{{t:b1_d}}</span></div>
-      <div><svg class="i"><use href="#i-scan-eye"/></svg><strong>{{t:b2_t}}</strong><span>{{t:b2_d}}</span></div>
-      <div><svg class="i"><use href="#i-coffee"/></svg><strong>{{t:b3_t}}</strong><span>{{t:b3_d}}</span></div>
+      <div class="benefit"><span class="benefit-n">01</span><span class="benefit-ico"><svg class="i"><use href="#i-layers"/></svg></span><strong>{{t:b1_t}}</strong><p>{{t:b1_d}}</p></div>
+      <div class="benefit benefit-hot"><span class="benefit-n">02</span><span class="benefit-ico"><svg class="i"><use href="#i-scan-eye"/></svg></span><strong>{{t:b2_t}}</strong><p>{{t:b2_d}}</p></div>
+      <div class="benefit"><span class="benefit-n">03</span><span class="benefit-ico"><svg class="i"><use href="#i-coffee"/></svg></span><strong>{{t:b3_t}}</strong><p>{{t:b3_d}}</p></div>
     </div>
   </section>
 
@@ -120,7 +113,7 @@
       <article class="outcome">
         <div class="outcome-copy"><span class="outcome-index">{{t:o2_index}}</span><h3>{{t:o2_h3}}</h3><p>{{t:o2_p}}</p></div>
         <div class="attention-visual">
-          <div class="attention-row"><span class="attention-mark">●</span><div><strong>checkout-api</strong><span>{{t:att_d}}</span></div><button type="button" id="see-attention">{{t:att_btn}} <svg class="i"><use href="#i-arrow-up-right"/></svg></button></div>
+          <div class="attention-row"><span class="attention-mark">●</span><div><strong>checkout-api</strong><span>{{t:att_d}}</span></div><button type="button" id="see-attention">{{t:att_btn}} <span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></button></div>
           <div class="attention-other"><span><span class="mini-ring"></span>storefront · {{t:att_o1}}</span><span><b>✓</b>blog · {{t:att_o2}}</span></div>
         </div>
         <div class="outcome-result">{{t:o2_result}}</div>
@@ -147,7 +140,7 @@
         <span class="github-kicker">{{t:gh_kicker}}</span>
         <h2>{{t:gh_h2}}</h2>
         <p>{{t:gh_p}}</p>
-        <a class="button" href="https://github.com/guillaumevergano/zarp"><svg class="i"><use href="#i-github"/></svg>{{t:gh_btn}}<svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+        <a class="button" href="https://github.com/guillaumevergano/zarp"><svg class="i"><use href="#i-github"/></svg>{{t:gh_btn}}<span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></a>
       </div>
       <div class="contribution-example">
         <div class="repo-heading"><span><svg class="i"><use href="#i-fork"/></svg>zarp / {{t:repo_slug}}</span><span>OPEN SOURCE</span></div>
@@ -178,7 +171,7 @@
       <article data-os="mac">
         <svg class="i"><use href="#i-laptop"/></svg>
         <div><h3>{{t:dl_mac_h}}</h3><p class="meta">{{t:dl_mac_meta}}</p></div>
-        <a class="button" href="/downloads/Zarp-{{VERSION}}.dmg"><svg class="i"><use href="#i-download"/></svg>{{t:dl_mac_btn}}</a>
+        <a class="button" href="/downloads/Zarp-{{VERSION}}.dmg"><svg class="i dl" viewBox="0 0 24 24"><g class="dl-arrow"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/></g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>{{t:dl_mac_btn}}</a>
         <ol class="steps"><li>{{t:dl_mac_s1}}</li><li>{{t:dl_mac_s2}}</li><li>{{t:dl_s3}}</li></ol>
         <p class="hash"><b>SHA-256</b>{{MAC_SHA256}}</p>
       </article>
@@ -186,7 +179,7 @@
       <article data-os="windows">
         <svg class="i"><use href="#i-monitor"/></svg>
         <div><h3>{{t:dl_win_h}}</h3><p class="meta">{{t:dl_win_meta}}</p></div>
-        <a class="button" href="/downloads/ZarpSetup-{{VERSION}}.exe"><svg class="i"><use href="#i-download"/></svg>{{t:dl_win_btn}}</a>
+        <a class="button" href="/downloads/ZarpSetup-{{VERSION}}.exe"><svg class="i dl" viewBox="0 0 24 24"><g class="dl-arrow"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/></g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>{{t:dl_win_btn}}</a>
         <ol class="steps"><li>{{t:dl_win_s1}}</li><li>{{t:dl_win_s2}}</li><li>{{t:dl_s3}}</li></ol>
         <p class="hash"><b>SHA-256</b>{{WIN_SHA256}}</p>
       </article>

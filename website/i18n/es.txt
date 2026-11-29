@@ -13,19 +13,15 @@ lang_aria|Idioma
 nav_demo|En acción
 nav_open|Código abierto
 nav_get|Obtener Zarp
-hero_eyebrow|EL TERMINAL DEFINITIVO PARA VIBE CODERS
+hero_eyebrow|EL TERMINAL DEFINITIVO PARA DESARROLLADORES DE IA
 hero_h1|Tus agentes programan.<br><em>Tú tomas ventaja.</em>
-hero_p|Un agente en tu app. Otro en una corrección. <br>Todos tus proyectos avanzan, en un solo terminal.
-hero_get|Obtener Zarp
-hero_play|Ver Zarp en acción
-hero_note|Windows y macOS <span>·</span> Gratis y de código abierto <span>·</span> Claude Code y Codex
+hero_note|Windows y macOS <span>·</span> Gratis y de código abierto
 demo_aria|Demo interactiva de Zarp
 demo_label|TUS PROYECTOS AVANZAN. TÚ MANTIENES EL CONTROL.
 demo_pause|Pausa
 demo_play|Reproducir
 demo_replay|Repetir
 demo_noscript|La demo interactiva necesita JavaScript.
-demo_hint|<strong>Esta réplica de Zarp funciona.</strong> Despliega un proyecto, cambia de sesión, pulsa el + o escribe al agente.
 b1_t|Ahorra tiempo.
 b1_d|Empieza lo siguiente mientras el agente programa.
 b2_t|Mira dónde actuar.

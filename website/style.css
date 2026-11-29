@@ -55,9 +55,22 @@ code { font-family: var(--mono); font-size: .92em; }
   display: inline-flex; justify-content: center; align-items: center; gap: 9px;
   padding: 13px 20px; min-height: 46px; border: 1px solid transparent; border-radius: 11px;
   background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.4;
-  box-shadow: 0 8px 22px #ed007c21; transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 8px 22px #ed007c21; transition: transform .2s cubic-bezier(.2, .8, .3, 1.2), box-shadow .2s;
+  position: relative; overflow: hidden; isolation: isolate;
 }
-.button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #ed007c33; }
+/* Reflet qui traverse le bouton au survol. */
+.button::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, #ffffff59, transparent); transform: skewX(-18deg); }
+.button:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #ed007c40; }
+.button:hover::after { animation: sheen .7s ease-out; }
+.button:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+/* Flèche ↗ : elle sort par le coin et revient par le coin opposé. */
+.arrow { display: inline-flex; overflow: hidden; flex-shrink: 0; }
+a:hover > .arrow .i, button:hover > .arrow .i, a:focus-visible > .arrow .i, button:focus-visible > .arrow .i { animation: arrow-fly .5s cubic-bezier(.6, 0, .2, 1); }
+/* Flèche de téléchargement : elle tombe dans le bac puis revient d'en haut. */
+.button:hover .dl-arrow, .button:focus-visible .dl-arrow { animation: arrow-drop .9s cubic-bezier(.6, 0, .2, 1) infinite; }
+@keyframes sheen { to { left: 130%; } }
+@keyframes arrow-fly { 0% { transform: translate(0, 0); } 45% { transform: translate(110%, -110%); } 46% { transform: translate(-110%, 110%); } 100% { transform: translate(0, 0); } }
+@keyframes arrow-drop { 0%, 15% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(9px); opacity: 0; } 51% { transform: translateY(-11px); opacity: 0; } 85%, 100% { transform: translateY(0); opacity: 1; } }
 .button-small { padding: 9px 13px; min-height: 38px; font-size: 12px; }
 .button-secondary { background: #f6f3ff; border-color: #fff; color: var(--ink); box-shadow: none; }
 
@@ -67,12 +80,24 @@ code { font-family: var(--mono); font-size: .92em; }
 /* Accroche */
 .hero { padding: 43px var(--gutter) 39px; text-align: center; }
 .eyebrow-pill { display: inline-flex; background: #f4f0ff; border: 1px solid #fff; padding: 8px 13px; border-radius: 30px; letter-spacing: .3px; color: var(--muted); }
+/* États d'une session, comme dans le panneau de Zarp : au travail, attend une réponse, non lu, terminé. */
+.status-cycle { position: relative; width: 14px; height: 14px; flex: none; }
+.status-cycle > * { position: absolute; inset: 0; opacity: 0; animation: status-cycle 8s infinite; }
+.status-cycle > :first-child { opacity: 1; }
+.status-cycle > :nth-child(2) { animation-delay: 2s; }
+.status-cycle > :nth-child(3) { animation-delay: 4s; }
+.status-cycle > :nth-child(4) { animation-delay: 6s; }
+.status-cycle .st-working { opacity: 0; animation-delay: 0s; }
+.status-cycle .st-working::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #e4daf7; border-top-color: #ff0082; border-right-color: #ff0082; animation: spin 1.1s linear infinite; }
+.status-cycle .st-needs { border-radius: 50%; border: 2px solid #ffc2e0; }
+.status-cycle .st-needs::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #ff0082; }
+.status-cycle .st-dot::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #6b3fd4; }
+.status-cycle .st-done { width: 14px; height: 14px; background: #5b34b8; color: #fff; border-radius: 50%; padding: 2.5px; stroke-width: 3; }
+@keyframes status-cycle { 0% { opacity: 0; transform: scale(.6); } 3%, 25% { opacity: 1; transform: scale(1); } 28%, 100% { opacity: 0; transform: scale(.6); } }
 .hero h1 { font-size: clamp(38px, 6vw, 64px); font-weight: 700; letter-spacing: -.042em; line-height: 1.1; margin: 23px 0 22px; }
 .hero h1 em { font-style: normal; color: var(--accent); }
 .hero > p { font-size: 17px; line-height: 1.7; color: #665a7e; }
-.hero-actions { display: flex; justify-content: center; gap: 10px; margin: 27px 0 14px; flex-wrap: wrap; }
-.hero-actions .button:first-child { padding-left: 25px; padding-right: 25px; }
-.reassurance { font-size: 11px; color: var(--muted); }
+.reassurance { font-size: 11px; color: var(--muted); margin-top: 22px; }
 .reassurance span { margin: 0 7px; }
 
 /* Démo : bandeau, légende, bénéfices */
@@ -86,13 +111,19 @@ code { font-family: var(--mono); font-size: .92em; }
 }
 .demo-controls .i, .usage-top .i { width: 11px; height: 11px; }
 .demo-controls button[aria-pressed="false"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.demo-hint { margin: 14px 3px 0; font-size: 12px; color: var(--muted); }
-.demo-hint strong { color: var(--ink); font-weight: 700; }
-.benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 35px 0 33px; border-bottom: 1px solid #cebeed; }
-.benefits > div { display: grid; grid-template-columns: 21px 1fr; column-gap: 8px; row-gap: 4px; }
-.benefits .i { color: #6234c9; grid-row: 1 / 3; margin-top: 2px; }
-.benefits strong { font-size: 14px; font-weight: 700; }
-.benefits span { font-size: 12px; line-height: 1.55; color: var(--muted); }
+.benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 30px 0 44px; border-bottom: 1px solid #cebeed; }
+.benefit { position: relative; background: #f6f3ff; border: 1px solid #fff; border-radius: 22px; padding: 26px 26px 28px; box-shadow: 0 14px 34px -22px rgba(60, 37, 116, .45); transition: transform .25s ease, box-shadow .25s ease; }
+.benefit:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -22px rgba(60, 37, 116, .55); }
+.benefit-n { position: absolute; top: 24px; right: 26px; font-family: var(--mono); font-size: 12px; letter-spacing: 1px; color: #a394c8; }
+.benefit-ico { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: #e5dcfb; color: var(--violet); margin-bottom: 30px; }
+.benefit-ico .i { width: 22px; height: 22px; }
+.benefit strong { display: block; font-size: clamp(24px, 2.5vw, 31px); line-height: 1.1; letter-spacing: -.8px; font-weight: 700; color: var(--ink); }
+.benefit p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.benefit-hot { background: var(--night); border-color: #45297a; }
+.benefit-hot .benefit-n { color: #8f7bc0; }
+.benefit-hot .benefit-ico { background: var(--accent); color: #fff; }
+.benefit-hot strong { color: #fff; }
+.benefit-hot p { color: #cdbfee; }
 
 /* Ce que Zarp change */
 .details { padding: 46px var(--gutter) 54px; }
@@ -394,7 +425,9 @@ h2 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -.7px
   .zw-inputwrap { font-size: 12px; }
   .zw-launch { padding-top: 22px; }
   .zw-keys { display: none; }
-  .benefits { grid-template-columns: 1fr; gap: 17px; padding: 27px 0; }
+  .benefits { grid-template-columns: 1fr; gap: 12px; padding: 22px 0 30px; }
+  .benefit { padding: 20px 20px 22px; }
+  .benefit-ico { margin-bottom: 18px; }
   h2, .section-intro h2 { font-size: 29px; }
   .details { padding-top: 34px; padding-bottom: 34px; }
   .outcomes { grid-template-columns: minmax(0, 1fr); gap: 13px; }
@@ -417,6 +450,7 @@ h2 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -.7px
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .status-cycle .st-working { opacity: 1; }
 }
 
 /* L'attribut hidden l'emporte sur les display de la démo. */

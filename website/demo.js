@@ -728,8 +728,6 @@
   if (toggle) toggle.addEventListener('click', () => { userPaused = !userPaused; renderToggle(); });
   const replay = $('#demo-replay');
   if (replay) replay.addEventListener('click', () => { seed(); el.input.value = ''; touched = false; userPaused = false; renderToggle(); renderAll(); });
-  const heroPlay = $('#hero-play');
-  if (heroPlay) heroPlay.addEventListener('click', () => { userPaused = false; renderToggle(); });
   const seeAttention = $('#see-attention');
   if (seeAttention) seeAttention.addEventListener('click', () => {
     select(sessions.find((s) => s.status === 'needs') || sessions.find((s) => s.name === 'checkout-api') || cur);
