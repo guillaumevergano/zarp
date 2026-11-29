@@ -19,7 +19,8 @@
 #                  manque (DMG fait sur le Mac, installeur fait sur le PC), celui de la même
 #                  version déjà en ligne est gardé : son SHA-256 et sa taille sont lus sur le VPS.
 #   --dmg          DMG Mac (défaut : dist/Zarp-<version>.dmg, fait par
-#                  `script/release_macos --self-signed`).
+#                  `script/release_macos --self-signed`). S'il manque, celui de la même version
+#                  déjà en ligne est gardé ; sans lui non plus, la page sort sans la carte Mac.
 #
 # Variables : ZARP_SITE_HOST (défaut root@217.15.170.29), ZARP_SITE_SSH_KEY (défaut
 # ~/.ssh/vainkeurz_vps).
@@ -48,10 +49,7 @@ done
 
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)"
 DMG="${DMG:-dist/Zarp-${VERSION}.dmg}"
-if [[ ! -f "${DMG}" && "${BUILD_ONLY}" == 0 ]]; then
-  echo "DMG introuvable : ${DMG} (lancer script/release_macos --self-signed)" >&2
-  exit 1
-fi
+WITH_MAC=1
 
 sha256_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 size_mb_of() { echo "$(( ($(wc -c < "$1") + 524287) / 1048576 ))"; }
@@ -77,7 +75,21 @@ else
   NEWEST="${DMG}"
   echo "Installeur Windows : ${SETUP_NAME} déjà en ligne, gardé tel quel."
 fi
-if [[ -z "${MAC_SHA256:-}" ]]; then
+if [[ -z "${MAC_SHA256:-}" && ! -f "${DMG}" ]]; then
+  # Pas de DMG ici : celui de la même version déjà en ligne est gardé ; sans lui, la page sort
+  # sans la carte Mac (bloc entre <!--mac--> et <!--/mac--> du gabarit).
+  REMOTE_DMG="${REMOTE_DIR}/site/downloads/${DMG_NAME}"
+  read -r MAC_SHA256 MAC_BYTES < <("${SSH[@]}" "test -f ${REMOTE_DMG} && echo \$(sha256sum ${REMOTE_DMG} | cut -d' ' -f1) \$(stat -c %s ${REMOTE_DMG})" || true)
+  if [[ -n "${MAC_SHA256:-}" ]]; then
+    MAC_SIZE_MB="$(( (MAC_BYTES + 524287) / 1048576 ))"
+    echo "DMG Mac : ${DMG_NAME} déjà en ligne, gardé tel quel."
+  else
+    WITH_MAC=0; MAC_SHA256="-"; MAC_SIZE_MB="-"
+    echo "DMG Mac introuvable, ni ici (${DMG}) ni en ligne : page publiée sans la carte Mac."
+  fi
+  DMG=""
+  [[ -n "${INSTALLER}" ]] && DATE="$(date -r "${INSTALLER}" '+%Y-%m-%d')" || DATE="$("${SSH[@]}" "date -r ${REMOTE_DIR}/site/downloads/${SETUP_NAME} +%Y-%m-%d")"
+elif [[ -z "${MAC_SHA256:-}" ]]; then
   MAC_SHA256="$(sha256_of "${DMG}")"
   MAC_SIZE_MB="$(size_mb_of "${DMG}")"
   # Date du plus récent des deux fichiers, sans nom de mois : la même dans les trois langues.
@@ -117,7 +129,8 @@ for LANGUAGE in en fr es; do
   PAGE="${OUT}/${LANGUAGE}/index.html"
   [[ "${LANGUAGE}" == en ]] && PAGE="${OUT}/index.html"
   mkdir -p "$(dirname "${PAGE}")"
-  translate "${LANGUAGE}" | sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{DATE}}/${DATE}/g" \
+  translate "${LANGUAGE}" | if [[ "${WITH_MAC}" == 1 ]]; then cat; else sed '/<!--mac-->/,/<!--\/mac-->/d'; fi \
+    | sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{DATE}}/${DATE}/g" \
       -e "s/{{WIN_SHA256}}/${WIN_SHA256}/g" -e "s/{{WIN_SIZE_MB}}/${WIN_SIZE_MB}/g" \
       -e "s/{{MAC_SHA256}}/${MAC_SHA256}/g" -e "s/{{MAC_SIZE_MB}}/${MAC_SIZE_MB}/g" \
       > "${PAGE}"
@@ -148,7 +161,7 @@ upload() { # <fichier local> <nom en ligne> <sha256>
   "${SSH[@]}" "cd ${REMOTE_DIR}/site/downloads && echo '$3  $2.part' | sha256sum -c --quiet && mv $2.part $2"
 }
 [[ -z "${INSTALLER}" ]] || upload "${INSTALLER}" "${SETUP_NAME}" "${WIN_SHA256}"
-upload "${DMG}" "${DMG_NAME}" "${MAC_SHA256}"
+[[ -z "${DMG}" ]] || upload "${DMG}" "${DMG_NAME}" "${MAC_SHA256}"
 
 echo "Envoi des pages..."
 tar -C "${OUT}" -cf - . | "${SSH[@]}" "tar -C ${REMOTE_DIR}/site --no-same-owner -xf - && chmod -R a+rX ${REMOTE_DIR}"

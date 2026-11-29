@@ -19,6 +19,7 @@
   document.querySelectorAll('[data-os-order]').forEach((box) => {
     const own = box.querySelector(`[data-os="${isWindows ? 'windows' : 'mac'}"]`);
     if (own) box.insertBefore(own, box.firstElementChild);
+    if (!own) return; // pas de carte pour ce système (page publiée sans DMG)
     box.querySelectorAll('.button').forEach((b) => b.classList.toggle('button-secondary', !own.contains(b)));
   });
 
