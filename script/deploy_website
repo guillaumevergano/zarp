@@ -85,7 +85,7 @@ else
 fi
 if [[ -z "${MAC_SHA256:-}" && ! -f "${DMG}" ]]; then
   # Pas de DMG ici : celui de la même version déjà en ligne est gardé ; sans lui, la page sort
-  # sans la carte Mac (bloc entre <!--mac--> et <!--/mac--> du gabarit).
+  # sans la carte Mac : les blocs <!--mac--> du gabarit sont retirés, les blocs <!--nomac--> gardés.
   REMOTE_DMG="${REMOTE_DIR}/site/downloads/${DMG_NAME}"
   read -r MAC_SHA256 MAC_BYTES < <("${SSH[@]}" "test -f ${REMOTE_DMG} && echo \$(sha256sum ${REMOTE_DMG} | cut -d' ' -f1) \$(stat -c %s ${REMOTE_DMG})" || true) || true
   if [[ -n "${MAC_SHA256:-}" ]]; then
@@ -137,7 +137,7 @@ for LANGUAGE in en fr es; do
   PAGE="${OUT}/${LANGUAGE}/index.html"
   [[ "${LANGUAGE}" == en ]] && PAGE="${OUT}/index.html"
   mkdir -p "$(dirname "${PAGE}")"
-  translate "${LANGUAGE}" | if [[ "${WITH_MAC}" == 1 ]]; then cat; else sed '/<!--mac-->/,/<!--\/mac-->/d'; fi \
+  translate "${LANGUAGE}" | if [[ "${WITH_MAC}" == 1 ]]; then sed '/<!--nomac-->/,/<!--\/nomac-->/d'; else sed '/<!--mac-->/,/<!--\/mac-->/d'; fi \
     | sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{DATE}}/${DATE}/g" \
       -e "s/{{WIN_SHA256}}/${WIN_SHA256}/g" -e "s/{{WIN_SIZE_MB}}/${WIN_SIZE_MB}/g" \
       -e "s/{{MAC_SHA256}}/${MAC_SHA256}/g" -e "s/{{MAC_SIZE_MB}}/${MAC_SIZE_MB}/g" \

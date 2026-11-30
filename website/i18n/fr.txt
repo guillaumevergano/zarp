@@ -105,6 +105,7 @@ dl_win_s2|<b>Windows peut vous avertir.</b> L’installeur n’est pas encore si
 dl_s3|<b>Lancez <code>claude</code> ou <code>codex</code></b> dans un onglet. Le panneau latéral repère la session tout seul.
 dl_note|Gratuit, sans compte. Gardez votre Claude Code ou votre Codex : Zarp lance les CLI que vous avez déjà.
 dl_other|Mac Intel ou Linux ? Zarp se compile depuis les <a href="https://github.com/guillaumevergano/zarp">sources</a> (<code>./script/run</code>). Publié le {{DATE}}.
+dl_other_nomac|Mac ou Linux ? Pas encore d’installeur : Zarp se compile depuis les <a href="https://github.com/guillaumevergano/zarp">sources</a> (<code>./script/run</code>). Publié le {{DATE}}.
 cred_fork|Zarp est un fork de <a href="https://github.com/dominikmartn/harp">HARP</a>, lui-même fork du terminal open source <a href="https://github.com/warpdotdev/warp">Warp</a>. Zarp est un projet indépendant, sans lien avec Warp ni approuvé par Warp.
 cred_src|Le code source complet de chaque version est sur <a href="https://github.com/guillaumevergano/zarp">GitHub</a>, sous les mêmes licences que Warp (AGPL-3.0 et MIT). Polices : DM Sans et JetBrains Mono, sous licence SIL Open Font.
 foot_tag|Un terminal. Tous vos projets.
