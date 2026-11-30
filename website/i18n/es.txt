@@ -1,0 +1,114 @@
+# Textes de la page, une ligne par clé : clé|valeur (HTML permis). Assemblés par script/deploy_website.
+lang|es
+path|es/
+og_locale|es_ES
+cur_en|
+cur_fr|
+cur_es|aria-current="page"
+title|Zarp — el terminal de tus agentes de código
+description|Zarp es un terminal para Claude Code y Codex. Lanza agentes en varios proyectos y worktrees a la vez, mira cuál te necesita, cuánto cuesta cada uno y en qué rama trabaja. Gratis, para Mac y Windows.
+og_description|Lanza Claude Code y Codex en varios proyectos y worktrees a la vez, y sabe siempre cuál te necesita. Gratis, para Mac y Windows.
+nav_aria|Navegación
+lang_aria|Idioma
+nav_demo|En acción
+nav_open|Código abierto
+nav_get|Obtener Zarp
+hero_eyebrow|EL TERMINAL DEFINITIVO PARA DESARROLLADORES DE IA
+hero_h1|Tus agentes programan.<br><em>Tú tomas ventaja.</em>
+hero_note|Windows y macOS <span>·</span> Gratis y de código abierto
+demo_aria|Demo interactiva de Zarp
+demo_label|TUS PROYECTOS AVANZAN. TÚ MANTIENES EL CONTROL.
+demo_pause|Pausa
+demo_play|Reproducir
+demo_replay|Repetir
+demo_noscript|La demo interactiva necesita JavaScript.
+b1_t|Ahorra tiempo.
+b1_d|Empieza lo siguiente mientras el agente programa.
+b2_t|Mira dónde actuar.
+b2_d|Localiza la sesión que espera tu respuesta.
+b3_t|No pierdas el hilo.
+b3_d|Proyectos, ramas y consumo en un solo lugar.
+det_eyebrow|MENOS ESPERA. MÁS CREACIÓN.
+det_h2|Esto es lo que Zarp cambia<br>en tu día.
+o1_index|01 / AHORRAR TIEMPO
+o1_h3|Tu agente trabaja.<br>Lanza tu próxima idea.
+o1_p|Una función en tu app, una corrección en otro proyecto: lanza varios agentes y pasa de uno a otro.
+o1_take|¿El mismo proyecto? Un worktree por tarea mantiene las ramas separadas.
+par_head|AHORA MISMO, EN ZARP
+par_live|En paralelo
+par1_t|Tu tienda
+par1_d|Claude Code añade la búsqueda
+par2_t|Tu app de viajes
+par2_d|Codex comprueba los endpoints
+par3_t|Tu blog
+par3_d|Tú revisas el nuevo artículo
+par_status|En curso
+par_you|Estás aquí
+par_foot|El trabajo sigue, aunque cambies de proyecto.
+o2_index|02 / SABER DÓNDE ACTUAR
+o2_h3|La sesión correcta.<br>En el momento justo.
+o2_p|Mira quién trabaja, quién ha terminado y quién espera tu respuesta. Abre directamente la sesión que te necesita.
+att_d|Espera tu autorización
+att_btn|Abrir
+att_o1|en curso
+att_o2|terminado
+o2_result|Vuelves al lugar correcto, sin revisar cada terminal.
+o3_index|03 / MANTENER EL CONTROL
+o3_h3|Tu consumo.<br>Siempre a la vista.
+o3_p|El coste se acumula, el contexto se llena: síguelos en directo, con el modelo y la rama de cada sesión.
+use_head|SESIÓN DE EJEMPLO
+use_cost|coste de la sesión
+use_ctx|Contexto usado
+o3_result|Sabes qué se está ejecutando, dónde y cuánto cuesta.
+gh_ribbon1|GITHUB / CÓDIGO ABIERTO
+gh_ribbon2|EL PRÓXIMO CAPÍTULO SE ESCRIBE CONTIGO
+gh_kicker|EL CÓDIGO ES LIBRE. LAS IDEAS TAMBIÉN.
+gh_h2|¿Te falta<br>una función?<br><em>Añádela.</em>
+gh_p|Mejora Zarp, corrige un error o crea tu propia versión. Cualquiera puede adaptar el terminal a su forma de trabajar y compartir sus contribuciones.
+gh_btn|Explorar Zarp en GitHub
+repo_slug|tu-idea
+repo_aria|Ejemplos de contribuciones
+repo_tab1|Añadir
+repo_tab2|Mejorar
+repo_tab3|Personalizar
+c1_file|tu-próxima-función
+c1_title|El atajo que te gustaría tener.
+c1_change|Un comando para tu flujo de trabajo.
+c1_benefit|Una mejora para compartir.
+c2_file|tu-primera-contribución
+c2_title|El pequeño detalle que lo cambia todo.
+c2_change|Un error corregido, una molestia menos.
+c2_benefit|Un terminal mejor para todos.
+c3_file|zarp-a-tu-manera
+c3_title|Tu terminal, adaptado a tu uso.
+c3_change|Las funciones que necesitas.
+c3_benefit|Tu propia versión de Zarp.
+repo_path1|Tu idea
+repo_path2|Tu código
+repo_path3|Tu contribución
+repo_sticker|Te toca
+gh_bottom1|Para usar. Para modificar. Para hacer crecer.
+gh_bottom2|Un terminal hecho para construir. Un proyecto al que contribuir.
+dl_eyebrow|TU PRÓXIMA IDEA MERECE COBRAR VIDA.
+dl_h2|Abre Zarp.<br>Lanza lo siguiente.
+dl_p|Un terminal para tus agentes, tus proyectos y todo lo que vas a crear.
+dl_mac_h|Zarp para Mac
+dl_mac_meta|Versión {{VERSION}} · macOS 11 o posterior, Apple Silicon · {{MAC_SIZE_MB}} MB
+dl_mac_btn|Descargar Zarp.dmg
+dl_mac_s1|<b>Abre el DMG</b> y arrastra Zarp a Aplicaciones.
+dl_mac_s2|<b>macOS bloqueará el primer inicio.</b> Zarp aún no está notarizado por Apple. Abre Zarp una vez, haz clic en <b>Aceptar</b>, ve a <b>Ajustes del Sistema › Privacidad y seguridad</b> y haz clic en <b>Abrir igualmente</b>.
+dl_win_h|Zarp para Windows
+dl_win_meta|Versión {{VERSION}} · Windows 10 y 11, 64 bits · {{WIN_SIZE_MB}} MB
+dl_win_btn|Descargar ZarpSetup.exe
+dl_win_s1|<b>Ejecuta ZarpSetup.exe.</b> Se instala solo para tu usuario, sin permisos de administrador.
+dl_win_s2|<b>Windows puede avisarte.</b> El instalador aún no está firmado, así que SmartScreen muestra «Windows protegió su PC». Haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.
+dl_s3|<b>Ejecuta <code>claude</code> o <code>codex</code></b> en una pestaña. El panel lateral detecta la sesión por sí solo.
+dl_note|Gratis, sin cuenta. Usa tu propio Claude Code o Codex: Zarp ejecuta los CLI que ya tienes.
+dl_other|¿Mac Intel o Linux? Zarp se compila desde el <a href="https://github.com/guillaumevergano/zarp">código fuente</a> (<code>./script/run</code>). Publicado el {{DATE}}.
+dl_other_nomac|¿Mac o Linux? Aún no hay instalador: Zarp se compila desde el <a href="https://github.com/guillaumevergano/zarp">código fuente</a> (<code>./script/run</code>). Publicado el {{DATE}}.
+cred_fork|Zarp es un fork de <a href="https://github.com/dominikmartn/harp">HARP</a>, que a su vez es un fork del terminal de código abierto <a href="https://github.com/warpdotdev/warp">Warp</a>. Zarp es un proyecto independiente, sin relación con Warp ni respaldado por Warp.
+cred_src|El código fuente completo de cada versión está en <a href="https://github.com/guillaumevergano/zarp">GitHub</a>, bajo las mismas licencias que Warp (AGPL-3.0 y MIT). Fuentes: DM Sans y JetBrains Mono, bajo la SIL Open Font License.
+foot_tag|Un terminal. Todos tus proyectos.
+foot_made|Creado por Guillaume Vergano
+foot_source|Código fuente
+foot_licence|Licencia

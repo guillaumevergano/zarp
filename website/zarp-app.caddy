@@ -18,11 +18,11 @@ zarp-app.com {
 		-Server
 	}
 
-	# Polices et images ne changent qu'avec le déploiement ; la page et la feuille de style
-	# (versionnée par ?v=) se revalident pour qu'une nouvelle version se voie tout de suite.
+	# Polices et images ne changent qu'avec le déploiement ; les pages (anglais à la racine,
+	# /fr/, /es/), la feuille de style et le script (versionnés par ?v=) se revalident pour qu'une nouvelle version se voie tout de suite.
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=604800"
-	@page path / /index.html /style.css
+	@page path / /index.html /fr/ /fr/index.html /es/ /es/index.html /style.css /demo.js
 	header @page Cache-Control "no-cache"
 
 	# Les installeurs portent leur version dans le nom : immuables.

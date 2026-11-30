@@ -1,315 +1,215 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{t:lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zarp — don't wait for your agent, keep shipping</title>
-  <meta name="description" content="Zarp is a terminal for Claude Code and Codex. Run agents on several projects and worktrees at once, see which one needs you, what each costs and which branch it's on. Free for Mac and Windows.">
+  <title>{{t:title}}</title>
+  <meta name="description" content="{{t:description}}">
   <meta name="theme-color" content="#2A1850">
-  <link rel="canonical" href="https://zarp-app.com/">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/zarp-icon-32.png">
-  <link rel="apple-touch-icon" href="assets/zarp-icon-180.png">
+  <link rel="canonical" href="https://zarp-app.com/{{t:path}}">
+  <link rel="alternate" hreflang="en" href="https://zarp-app.com/">
+  <link rel="alternate" hreflang="fr" href="https://zarp-app.com/fr/">
+  <link rel="alternate" hreflang="es" href="https://zarp-app.com/es/">
+  <link rel="alternate" hreflang="x-default" href="https://zarp-app.com/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/zarp-icon-32.png">
+  <link rel="apple-touch-icon" href="/assets/zarp-icon-180.png">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://zarp-app.com/">
-  <meta property="og:title" content="Zarp — don't wait for your agent, keep shipping">
-  <meta property="og:description" content="Run Claude Code and Codex on several projects and worktrees at once, and always know which one needs you. Free for Mac and Windows.">
+  <meta property="og:locale" content="{{t:og_locale}}">
+  <meta property="og:url" content="https://zarp-app.com/{{t:path}}">
+  <meta property="og:title" content="{{t:title}}">
+  <meta property="og:description" content="{{t:og_description}}">
   <meta property="og:image" content="https://zarp-app.com/assets/zarp-icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="preload" href="assets/fonts/DMSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v={{VERSION}}">
+  <link rel="preload" href="/assets/fonts/DMSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css?v={{VERSION}}">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="/"><img src="assets/zarp-icon-180.png" alt="" width="36" height="36">Zarp</a>
-    <nav>
-      <a href="#why">Why Zarp</a>
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
-      <a href="https://github.com/guillaumevergano/zarp">Source</a>
-      <a class="button button-primary button-small" href="#download">Download</a>
-    </nav>
-  </div>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="15" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-scan-eye" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></symbol>
+  <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></symbol>
+  <symbol id="i-pull-request" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="/{{t:path}}"><img src="/assets/zarp-icon-180.png" alt="" width="38" height="38">Zarp</a>
+  <nav aria-label="{{t:nav_aria}}">
+    <a class="nav-link" href="#demo-section">{{t:nav_demo}}</a>
+    <a class="nav-link" href="#open">{{t:nav_open}}</a>
+    <span class="lang" role="group" aria-label="{{t:lang_aria}}">
+      <a href="/" hreflang="en" lang="en" {{t:cur_en}}>EN</a>
+      <a href="/fr/" hreflang="fr" lang="fr" {{t:cur_fr}}>FR</a>
+      <a href="/es/" hreflang="es" lang="es" {{t:cur_es}}>ES</a>
+    </span>
+    <a class="button button-small" href="#get">{{t:nav_get}} <span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></a>
+  </nav>
 </header>
 
 <main>
-  <div class="hero wrap">
-    <span class="eyebrow"><span class="dot"></span>Free &amp; open source · Mac and Windows</span>
-    <h1>Don't wait for your agent. <em>Keep shipping.</em></h1>
-    <p class="lede">Zarp is a terminal for Claude Code and Codex. Run agents on several projects and worktrees at once: while one is thinking, you're already prompting the next. Zarp tells you which one needs you, what each one costs and which branch it's on.</p>
-    <div class="hero-actions" data-os-order>
-      <a class="button button-primary" data-os="mac" href="/downloads/Zarp-{{VERSION}}.dmg">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-        Download for Mac
-      </a>
-      <a class="button button-ghost" data-os="windows" href="/downloads/ZarpSetup-{{VERSION}}.exe">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-        Download for Windows
-      </a>
-    </div>
-    <p class="hero-note">Version {{VERSION}} · macOS 11+ on Apple Silicon · Windows 10 and 11 (64-bit) · Free, no account</p>
-  </div>
+  <section class="hero" id="home">
+    <div class="eyebrow eyebrow-pill"><span class="status-cycle" aria-hidden="true"><span class="st-working"></span><span class="st-needs"></span><span class="st-dot"></span><svg class="i st-done"><use href="#i-check"/></svg></span>{{t:hero_eyebrow}}</div>
+    <h1>{{t:hero_h1}}</h1>
+    <div class="reassurance">{{t:hero_note}}</div>
+  </section>
 
-  <div class="shot wrap" aria-label="A Zarp window: agents running on several projects and worktrees in the sidebar, a Claude Code conversation in the terminal">
-    <div class="window">
-      <aside class="side" aria-hidden="true">
-        <div class="lights"><i></i><i></i><i></i></div>
-        <div class="side-label">Projects</div>
-        <div class="project">🛰️ orbit-api <small>:3000</small></div>
-        <div class="project">🎨 design-site <small>:5173</small></div>
-        <div class="side-label">Needs you</div>
-        <div class="session needs"><i class="state needs"></i><b>billing-fix</b><em class="badge hot">Opus · 84%</em><span>orbit-api · <code>fix/billing</code> · wants to run a migration</span></div>
-        <div class="side-label">Working</div>
-        <div class="session active"><i class="state working"></i><b>rate-limit</b><em class="badge">Opus · 41%</em><span>orbit-api · <code>feat/rate-limit</code> · running tests</span></div>
-        <div class="session"><i class="state working"></i><b>search-index</b><em class="badge">Codex</em><span>orbit-api · <code>main</code> · editing 3 files</span></div>
-        <div class="side-label">Done</div>
-        <div class="session"><i class="state done"></i><b>landing-copy</b><em class="badge">Sonnet · 22%</em><span>design-site · <code>main</code> · finished in 4 min</span></div>
-        <div class="side-foot">
-          <span class="plus">+</span>
-          <span class="rings" title="5-hour and weekly usage">
-            <span class="ring" style="--c:#FF0082;--v:64"></span>
-            <span class="ring" style="--c:#B9A3EC;--v:38"></span>
-          </span>
-        </div>
-      </aside>
-
-      <div class="term" aria-hidden="true">
-        <div class="term-head">
-          <b>rate-limit</b>
-          <span>~/code/orbit-api · feat/rate-limit · Opus</span>
-          <span class="pill">Working</span>
-        </div>
-        <div class="term-body">
-          <div class="bubble">Add rate limiting to the public endpoints and make sure the tests pass.</div>
-          <div class="reply">I'll add a token-bucket limiter as middleware, then run the test suite.</div>
-          <div class="tool">
-            <header><b>Edit</b> src/middleware/rate_limit.rs · +48 lines</header>
-            <pre><i>❯</i> cargo build --release
-   Compiling orbit-api v0.4.2
-    Finished release in 18.4s</pre>
-          </div>
-          <div class="tool live">
-            <header>Running tests · 1m 12s · 8.3k tokens</header>
-            <div class="progress"><i></i></div>
-          </div>
-        </div>
-        <div class="input">
-          <span class="prompt">&gt;</span>
-          <span class="typed">also log the client ip when a request is refused</span>
-          <span class="act" title="Clear the message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></span>
-          <span class="act stop" title="Stop Claude"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
-        </div>
+  <section class="demo-section" id="demo-section" aria-label="{{t:demo_aria}}">
+    <div class="demo-label">
+      <span><span class="dot"></span>{{t:demo_label}}</span>
+      <div class="demo-controls">
+        <button type="button" id="demo-toggle" aria-pressed="true" data-pause="{{t:demo_pause}}" data-play="{{t:demo_play}}"><svg class="i"><use href="#i-pause"/></svg><span>{{t:demo_pause}}</span></button>
+        <button type="button" id="demo-replay"><svg class="i"><use href="#i-replay"/></svg>{{t:demo_replay}}</button>
       </div>
     </div>
-    <p class="shot-caption">Four agents, two projects, three branches. One needs you, two are working, one is done, and you're already typing the next prompt.</p>
-  </div>
-
-  <section id="why">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">Why Zarp</span>
-        <h2>Stop watching a spinner.</h2>
-        <p>A coding agent spends minutes on every prompt. With one terminal, you wait. With Zarp, you start the next task elsewhere, and come back exactly when you're needed.</p>
-      </div>
-
-      <div class="benefits">
-        <article class="benefit">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-9.5 5"/></svg></div>
-          <h3>Work on several things at once</h3>
-          <p>Run Claude Code and Codex on different projects, or on several worktrees of the same repository, side by side. No more waiting for one prompt to finish before you start the next.</p>
-        </article>
-        <article class="benefit">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 13 2 2 4-4"/></svg></div>
-          <h3>See where everything stands</h3>
-          <p>Your projects are one click away, and every session is sorted by what it needs: <b>needs you</b>, working, done. You know at a glance what is moving and what is waiting on you.</p>
-        </article>
-        <article class="benefit">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3h4v4"/></svg></div>
-          <h3>Know what each agent costs</h3>
-          <p>Model, context used and cost of each Claude session, the branch it works on, and your 5-hour and weekly limits, always in view. No surprises at the end of the week.</p>
-        </article>
-        <article class="benefit">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></div>
-          <h3>Organised, and calm</h3>
-          <p>Nothing gets forgotten in a lost tab. A notification tells you when an agent needs you, so your head stays free for the work that matters. More done, less juggling.</p>
-        </article>
-      </div>
+    <div class="zw" id="demo"><noscript><p class="zw-noscript">{{t:demo_noscript}}</p></noscript></div>
+    <div class="benefits">
+      <div class="benefit"><span class="benefit-n">01</span><span class="benefit-ico"><svg class="i"><use href="#i-layers"/></svg></span><strong>{{t:b1_t}}</strong><p>{{t:b1_d}}</p></div>
+      <div class="benefit benefit-hot"><span class="benefit-n">02</span><span class="benefit-ico"><svg class="i"><use href="#i-scan-eye"/></svg></span><strong>{{t:b2_t}}</strong><p>{{t:b2_d}}</p></div>
+      <div class="benefit"><span class="benefit-n">03</span><span class="benefit-ico"><svg class="i"><use href="#i-coffee"/></svg></span><strong>{{t:b3_t}}</strong><p>{{t:b3_d}}</p></div>
     </div>
   </section>
 
-  <section id="how" class="how">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">How it works</span>
-        <h2>Three tasks in the time of one.</h2>
-      </div>
-      <ol class="timeline">
-        <li>
-          <span class="t-num">1</span>
-          <h3>Start a task in a worktree</h3>
-          <p>Right-click a project, pick <b>New worktree with Claude</b>, and give Claude its task. It works on its own branch, without touching your main checkout.</p>
-        </li>
-        <li>
-          <span class="t-num">2</span>
-          <h3>Move on right away</h3>
-          <p>While Claude works, open another project or another worktree and start the next agent. Each one gets its own tab, its own branch, its own context.</p>
-        </li>
-        <li>
-          <span class="t-num">3</span>
-          <h3>Come back when you're needed</h3>
-          <p>When an agent asks for permission or finishes, its row jumps to <b>needs you</b> or <b>done</b> and you get a notification. Answer, review, merge, and keep going.</p>
-        </li>
-      </ol>
+  <section class="details">
+    <div class="section-intro"><span class="eyebrow">{{t:det_eyebrow}}</span><h2>{{t:det_h2}}</h2></div>
+    <div class="outcomes">
+      <article class="outcome time-outcome">
+        <div class="outcome-copy">
+          <span class="outcome-index">{{t:o1_index}}</span>
+          <h3>{{t:o1_h3}}</h3>
+          <p>{{t:o1_p}}</p>
+          <div class="takeaway"><svg class="i"><use href="#i-branch"/></svg><span>{{t:o1_take}}</span></div>
+        </div>
+        <div class="parallel-visual">
+          <div class="mini-heading"><span>{{t:par_head}}</span><span class="mini-live">● {{t:par_live}}</span></div>
+          <div class="parallel-row"><span class="parallel-icon">🛒</span><div><strong>{{t:par1_t}}</strong><span>{{t:par1_d}}</span></div><span class="mini-status"><span class="activity-dot"></span>{{t:par_status}}</span></div>
+          <div class="parallel-row"><span class="parallel-icon">✈️</span><div><strong>{{t:par2_t}}</strong><span>{{t:par2_d}}</span></div><span class="mini-status"><span class="activity-dot"></span>{{t:par_status}}</span></div>
+          <div class="parallel-row you-row"><span class="parallel-icon">📝</span><div><strong>{{t:par3_t}}</strong><span>{{t:par3_d}}</span></div><span class="you-label">{{t:par_you}}</span></div>
+          <div class="parallel-foot"><svg class="i"><use href="#i-arrow-up-right"/></svg>{{t:par_foot}}</div>
+        </div>
+      </article>
+
+      <article class="outcome">
+        <div class="outcome-copy"><span class="outcome-index">{{t:o2_index}}</span><h3>{{t:o2_h3}}</h3><p>{{t:o2_p}}</p></div>
+        <div class="attention-visual">
+          <div class="attention-row"><span class="attention-mark">●</span><div><strong>checkout-api</strong><span>{{t:att_d}}</span></div><button type="button" id="see-attention">{{t:att_btn}} <span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></button></div>
+          <div class="attention-other"><span><span class="mini-ring"></span>storefront · {{t:att_o1}}</span><span><b>✓</b>blog · {{t:att_o2}}</span></div>
+        </div>
+        <div class="outcome-result">{{t:o2_result}}</div>
+      </article>
+
+      <article class="outcome" id="usage-example">
+        <div class="outcome-copy"><span class="outcome-index">{{t:o3_index}}</span><h3>{{t:o3_h3}}</h3><p>{{t:o3_p}}</p></div>
+        <div class="usage-visual">
+          <div class="usage-top"><span>{{t:use_head}}</span><button type="button" id="usage-replay"><svg class="i"><use href="#i-replay"/></svg>{{t:demo_replay}}</button></div>
+          <div class="usage-number"><strong id="usage-cost">$3.14</strong><span>{{t:use_cost}}</span></div>
+          <div class="usage-context"><span>{{t:use_ctx}}</span><b id="usage-ctx">19%</b></div>
+          <div class="feature-meter" role="meter" aria-label="{{t:use_ctx}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="19" id="usage-meter"><span id="usage-meter-fill" style="width:19%"></span></div>
+          <div class="usage-tags"><span><svg class="i"><use href="#i-sparkles"/></svg>Fable 5.2</span><span><svg class="i"><use href="#i-branch"/></svg>feat/search</span></div>
+        </div>
+        <div class="outcome-result">{{t:o3_result}}</div>
+      </article>
     </div>
   </section>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">Features</span>
-        <h2>Everything you need around your agents.</h2>
-        <p>Zarp is a full terminal first: fast, GPU-rendered, with blocks, completions and split panes. On top of it, a sidebar made for the way you work with agents.</p>
+  <section class="github-section" id="open">
+    <div class="github-ribbon"><span><svg class="i"><use href="#i-github"/></svg>{{t:gh_ribbon1}}</span><span>{{t:gh_ribbon2}}</span></div>
+    <div class="github-body">
+      <div class="github-copy">
+        <span class="github-kicker">{{t:gh_kicker}}</span>
+        <h2>{{t:gh_h2}}</h2>
+        <p>{{t:gh_p}}</p>
+        <a class="button" href="https://github.com/guillaumevergano/zarp"><svg class="i"><use href="#i-github"/></svg>{{t:gh_btn}}<span class="arrow"><svg class="i"><use href="#i-arrow-up-right"/></svg></span></a>
       </div>
-
-      <div class="features">
-        <article class="card wide dark">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M5.5 8h1M5.5 11h1M5.5 14h1"/></svg></div>
-          <h3>Every session, sorted by what it needs</h3>
-          <p>Claude Code and Codex sessions are grouped in the sidebar: <b style="color:#FF8CC4">needs you</b>, working, done. When an agent asks for permission or finishes, you see it immediately and get a notification, even from another tab.</p>
-        </article>
-        <article class="card">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m12 11 1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 13.3l2-.3z"/></svg></div>
-          <h3>Favourite projects</h3>
-          <p>Pin your projects with an emoji and their local URL. One click opens a tab in the folder, or starts Claude there.</p>
-        </article>
-        <article class="card">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-9.5 5"/></svg></div>
-          <h3>Worktrees with Claude</h3>
-          <p>A new git worktree and a Claude session in it, from the project menu, so parallel tasks never step on each other.</p>
-        </article>
-        <article class="card">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3h4v4"/></svg></div>
-          <h3>Model, context and usage</h3>
-          <p>Each Claude session shows its model and how full its context is. Gauges track your 5-hour and weekly limits.</p>
-        </article>
-        <article class="card">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></div>
-          <h3>Clear and stop, in the prompt</h3>
-          <p>Clear the whole message without interrupting Claude (<kbd data-mod>Ctrl</kbd><kbd data-shift>Shift</kbd><kbd>⌫</kbd>), or stop it (<kbd data-mod>Ctrl</kbd><kbd>.</kbd>).</p>
-        </article>
-        <article class="card">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
-          <h3>Recent repositories</h3>
-          <p><kbd data-mod>Ctrl</kbd><kbd>T</kbd> lists the repositories you worked in last. <kbd>Enter</kbd> for a terminal, <kbd data-mod>Ctrl</kbd><kbd>Enter</kbd> for Claude.</p>
-        </article>
-        <article class="card wide">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div>
-          <h3>Ceramic night, out of the box</h3>
-          <p>A calm lavender sidebar next to a deep violet terminal, with DM Sans and JetBrains Mono bundled. Claude Code gets a matching theme. Contrast is enforced on every colour, so everything stays readable.</p>
-        </article>
+      <div class="contribution-example">
+        <div class="repo-heading"><span><svg class="i"><use href="#i-fork"/></svg>zarp / {{t:repo_slug}}</span><span>OPEN SOURCE</span></div>
+        <div class="repo-tabs" role="group" aria-label="{{t:repo_aria}}">
+          <button type="button" aria-pressed="true" data-file="{{t:c1_file}}" data-title="{{t:c1_title}}" data-change="{{t:c1_change}}" data-benefit="{{t:c1_benefit}}">{{t:repo_tab1}}</button>
+          <button type="button" aria-pressed="false" data-file="{{t:c2_file}}" data-title="{{t:c2_title}}" data-change="{{t:c2_change}}" data-benefit="{{t:c2_benefit}}">{{t:repo_tab2}}</button>
+          <button type="button" aria-pressed="false" data-file="{{t:c3_file}}" data-title="{{t:c3_title}}" data-change="{{t:c3_change}}" data-benefit="{{t:c3_benefit}}">{{t:repo_tab3}}</button>
+        </div>
+        <div class="repo-content" aria-live="polite">
+          <span class="repo-file" id="repo-file">{{t:c1_file}}</span>
+          <p id="repo-title">{{t:c1_title}}</p>
+          <div class="repo-addition"><span>+</span><span id="repo-change">{{t:c1_change}}</span></div>
+          <div class="repo-addition"><span>+</span><span id="repo-benefit">{{t:c1_benefit}}</span></div>
+        </div>
+        <div class="repo-path"><span><svg class="i"><use href="#i-lightbulb"/></svg>{{t:repo_path1}}</span><span aria-hidden="true">→</span><span><svg class="i"><use href="#i-code"/></svg>{{t:repo_path2}}</span><span aria-hidden="true">→</span><span><svg class="i"><use href="#i-pull-request"/></svg>{{t:repo_path3}}</span></div>
+        <span class="repo-sticker">{{t:repo_sticker}} ↗</span>
       </div>
     </div>
+    <div class="github-bottom"><span>{{t:gh_bottom1}}</span><span>{{t:gh_bottom2}}</span></div>
   </section>
 
-  <section id="download">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">Download</span>
-        <h2>Get Zarp for Mac or Windows.</h2>
-        <p>Free, no account needed. Bring your own Claude Code or Codex: Zarp runs the CLIs you already have.</p>
-      </div>
-
-      <div class="downloads" data-os-order>
-        <div class="dl-card" data-os="mac">
-          <div class="dl-main">
-            <h3>Zarp for Mac</h3>
-            <p class="meta">Version {{VERSION}} · macOS 11 or later, Apple Silicon · {{MAC_SIZE_MB}} MB</p>
-            <a class="button button-primary" href="/downloads/Zarp-{{VERSION}}.dmg">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-              Download Zarp.dmg
-            </a>
-            <p class="hash"><b>SHA-256</b>{{MAC_SHA256}}</p>
-          </div>
-          <ol class="steps">
-            <li><b>Open the DMG</b> and drag Zarp to Applications.</li>
-            <li><b>macOS will block the first launch.</b> Zarp isn't notarized by Apple yet. Open Zarp once, click <b>Done</b>, then go to <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.</li>
-            <li><b>Run <code>claude</code> or <code>codex</code></b> in a tab. The sidebar picks the session up on its own.</li>
-          </ol>
-        </div>
-
-        <div class="dl-card" data-os="windows">
-          <div class="dl-main">
-            <h3>Zarp for Windows</h3>
-            <p class="meta">Version {{VERSION}} · Windows 10 and 11, 64-bit · {{WIN_SIZE_MB}} MB</p>
-            <a class="button button-primary" href="/downloads/ZarpSetup-{{VERSION}}.exe">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-              Download ZarpSetup.exe
-            </a>
-            <p class="hash"><b>SHA-256</b>{{WIN_SHA256}}</p>
-          </div>
-          <ol class="steps">
-            <li><b>Run ZarpSetup.exe.</b> It installs for your user only, no administrator rights needed.</li>
-            <li><b>Windows may warn you.</b> The installer isn't code-signed yet, so SmartScreen shows “Windows protected your PC”. Click <b>More info</b>, then <b>Run anyway</b>.</li>
-            <li><b>Run <code>claude</code> or <code>codex</code></b> in a tab. The sidebar picks the session up on its own.</li>
-          </ol>
-        </div>
-      </div>
-
-      <p class="other-platforms">Intel Mac or Linux? Zarp builds from <a href="https://github.com/guillaumevergano/zarp">source</a> (<code>./script/run</code>). Released {{DATE}}.</p>
+  <section class="download" id="get">
+    <div class="eyebrow">{{t:dl_eyebrow}}</div>
+    <h2>{{t:dl_h2}}</h2>
+    <p class="download-lead">{{t:dl_p}}</p>
+    <div class="platforms" data-os-order>
+      <!--mac-->
+      <article data-os="mac">
+        <svg class="i"><use href="#i-laptop"/></svg>
+        <div><h3>{{t:dl_mac_h}}</h3><p class="meta">{{t:dl_mac_meta}}</p></div>
+        <a class="button" href="/downloads/Zarp-{{VERSION}}.dmg"><svg class="i dl" viewBox="0 0 24 24"><g class="dl-arrow"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/></g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>{{t:dl_mac_btn}}</a>
+        <ol class="steps"><li>{{t:dl_mac_s1}}</li><li>{{t:dl_mac_s2}}</li><li>{{t:dl_s3}}</li></ol>
+        <p class="hash"><b>SHA-256</b>{{MAC_SHA256}}</p>
+      </article>
+      <!--/mac-->
+      <article data-os="windows">
+        <svg class="i"><use href="#i-monitor"/></svg>
+        <div><h3>{{t:dl_win_h}}</h3><p class="meta">{{t:dl_win_meta}}</p></div>
+        <a class="button" href="/downloads/ZarpSetup-{{VERSION}}.exe"><svg class="i dl" viewBox="0 0 24 24"><g class="dl-arrow"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/></g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>{{t:dl_win_btn}}</a>
+        <ol class="steps"><li>{{t:dl_win_s1}}</li><li>{{t:dl_win_s2}}</li><li>{{t:dl_s3}}</li></ol>
+        <p class="hash"><b>SHA-256</b>{{WIN_SHA256}}</p>
+      </article>
     </div>
-  </section>
-
-  <section id="about">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">Open source</span>
-        <h2>Standing on good shoulders.</h2>
-      </div>
-      <div class="credits">
-        <div class="card">
-          <h3 class="first">Built on Warp and HARP</h3>
-          <p>Zarp is a fork of <a href="https://github.com/dominikmartn/harp">HARP</a>, itself a fork of the open-source <a href="https://github.com/warpdotdev/warp">Warp</a> terminal. Zarp is an independent project and is not affiliated with or endorsed by Warp.</p>
-        </div>
-        <div class="card">
-          <h3 class="first">Source code</h3>
-          <p>The complete source of every release is on <a href="https://github.com/guillaumevergano/zarp">GitHub</a>, under the same licences as Warp (AGPL-3.0 and MIT). Fonts: DM Sans and JetBrains Mono, under the SIL Open Font License.</p>
-        </div>
-      </div>
-    </div>
+    <div class="download-note">{{t:dl_note}}</div>
+    <!--mac-->
+    <div class="download-note">{{t:dl_other}}</div>
+    <!--/mac-->
+    <!--nomac-->
+    <div class="download-note">{{t:dl_other_nomac}}</div>
+    <!--/nomac-->
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>© 2026 Zarp · Made by Guillaume Vergano</span>
+<footer class="footer">
+  <div class="credits">
+    <p>{{t:cred_fork}}</p>
+    <p>{{t:cred_src}}</p>
+  </div>
+  <div class="footer-bar">
+    <span class="brand"><img src="/assets/zarp-icon-180.png" alt="" width="26" height="26">Zarp</span>
+    <span>{{t:foot_tag}}</span>
+    <span>© 2026 Zarp · {{t:foot_made}}</span>
     <nav>
-      <a href="https://github.com/guillaumevergano/zarp">GitHub</a>
-      <a href="https://github.com/guillaumevergano/zarp/blob/main/LICENSE-AGPL">Licence</a>
-      <a href="#download">Download</a>
+      <a href="https://github.com/guillaumevergano/zarp">{{t:foot_source}} ↗</a>
+      <a href="https://github.com/guillaumevergano/zarp/blob/main/LICENSE-AGPL">{{t:foot_licence}}</a>
     </nav>
   </div>
 </footer>
 
-<script>
-  // Le système du visiteur passe en premier (boutons et cartes) ; les raccourcis s'affichent en ⌘ sur Mac.
-  (function () {
-    var p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "").toLowerCase();
-    var os = /win/.test(p) ? "windows" : "mac";
-    document.querySelectorAll("[data-os-order]").forEach(function (box) {
-      var first = box.querySelector('[data-os="' + os + '"]');
-      if (first) box.insertBefore(first, box.firstElementChild);
-      box.querySelectorAll(".hero-actions > .button").forEach(function (b) {
-        var own = b.getAttribute("data-os") === os;
-        b.classList.toggle("button-primary", own);
-        b.classList.toggle("button-ghost", !own);
-      });
-    });
-    if (os === "mac") {
-      document.querySelectorAll("kbd[data-mod]").forEach(function (k) { k.textContent = "⌘"; });
-      document.querySelectorAll("kbd[data-shift]").forEach(function (k) { k.textContent = "⇧"; });
-    }
-  })();
-</script>
+<script src="/demo.js?v={{VERSION}}" defer></script>
 </body>
 </html>

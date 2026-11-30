@@ -1,0 +1,114 @@
+# Textes de la page, une ligne par clé : clé|valeur (HTML permis). Assemblés par script/deploy_website.
+lang|fr
+path|fr/
+og_locale|fr_FR
+cur_en|
+cur_fr|aria-current="page"
+cur_es|
+title|Zarp — le terminal de vos agents de code
+description|Zarp est un terminal pour Claude Code et Codex. Lancez des agents sur plusieurs projets et worktrees à la fois, voyez lequel a besoin de vous, ce que chacun coûte et sur quelle branche il travaille. Gratuit, pour Mac et Windows.
+og_description|Lancez Claude Code et Codex sur plusieurs projets et worktrees à la fois, et sachez toujours lequel a besoin de vous. Gratuit, pour Mac et Windows.
+nav_aria|Navigation
+lang_aria|Langue
+nav_demo|En action
+nav_open|Open source
+nav_get|Obtenir Zarp
+hero_eyebrow|LE TERMINAL ULTIME POUR LES DÉVELOPPEURS IA
+hero_h1|Vos agents codent.<br><em>Vous prenez de l’avance.</em>
+hero_note|Windows &amp; macOS <span>·</span> Gratuit &amp; open source
+demo_aria|Démo interactive de Zarp
+demo_label|VOS PROJETS AVANCENT. VOUS GARDEZ LA MAIN.
+demo_pause|Pause
+demo_play|Lecture
+demo_replay|Rejouer
+demo_noscript|La démo interactive a besoin de JavaScript.
+b1_t|Gagnez du temps.
+b1_d|Lancez la suite pendant que l’agent code.
+b2_t|Voyez où agir.
+b2_d|Repérez la session qui attend votre réponse.
+b3_t|Gardez le fil.
+b3_d|Projets, branches et consommation réunis.
+det_eyebrow|MOINS D’ATTENTE. PLUS DE CRÉATION.
+det_h2|Voici ce que Zarp change<br>dans votre journée.
+o1_index|01 / GAGNER DU TEMPS
+o1_h3|Votre agent travaille.<br>Lancez votre prochaine idée.
+o1_p|Une fonctionnalité sur votre app, un correctif sur un autre projet : lancez plusieurs agents et passez de l’un à l’autre.
+o1_take|Même projet ? Un worktree par tâche garde les branches séparées.
+par_head|EN CE MOMENT, DANS ZARP
+par_live|En parallèle
+par1_t|Votre boutique
+par1_d|Claude Code ajoute la recherche
+par2_t|Votre appli de voyage
+par2_d|Codex vérifie les endpoints
+par3_t|Votre blog
+par3_d|Vous relisez le nouvel article
+par_status|En cours
+par_you|Vous êtes ici
+par_foot|Le travail continue, même quand vous changez de projet.
+o2_index|02 / SAVOIR OÙ AGIR
+o2_h3|La bonne session.<br>Au bon moment.
+o2_p|Voyez qui travaille, qui a terminé et qui attend votre réponse. Ouvrez directement la session qui a besoin de vous.
+att_d|Attend votre autorisation
+att_btn|Ouvrir
+att_o1|en cours
+att_o2|terminé
+o2_result|Vous revenez au bon endroit, sans inspecter chaque terminal.
+o3_index|03 / GARDER LE CONTRÔLE
+o3_h3|Votre consommation.<br>Toujours sous les yeux.
+o3_p|Le coût s’accumule, le contexte se remplit : suivez-les en direct, avec le modèle et la branche de chaque session.
+use_head|EXEMPLE DE SESSION
+use_cost|coût de la session
+use_ctx|Contexte utilisé
+o3_result|Vous savez ce qui tourne, où, et ce que cela coûte.
+gh_ribbon1|GITHUB / OPEN SOURCE
+gh_ribbon2|LE PROCHAIN CHAPITRE S’ÉCRIT AVEC VOUS
+gh_kicker|LE CODE EST LIBRE. LES IDÉES AUSSI.
+gh_h2|Il vous manque<br>une fonctionnalité ?<br><em>Ajoutez-la.</em>
+gh_p|Améliorez Zarp, corrigez un bug ou créez votre propre version. Chacun peut adapter le terminal à sa façon de travailler et partager ses contributions.
+gh_btn|Explorer Zarp sur GitHub
+repo_slug|votre-idée
+repo_aria|Exemples de contributions
+repo_tab1|Ajouter
+repo_tab2|Améliorer
+repo_tab3|Personnaliser
+c1_file|votre-prochaine-fonctionnalité
+c1_title|Le raccourci que vous aimeriez avoir.
+c1_change|Une commande pour votre workflow.
+c1_benefit|Une amélioration à partager.
+c2_file|votre-première-contribution
+c2_title|Le petit détail qui change tout.
+c2_change|Un bug corrigé, une friction en moins.
+c2_benefit|Un meilleur terminal pour tous.
+c3_file|zarp-à-votre-façon
+c3_title|Votre terminal, adapté à votre usage.
+c3_change|Les fonctions dont vous avez besoin.
+c3_benefit|Votre propre version de Zarp.
+repo_path1|Votre idée
+repo_path2|Votre code
+repo_path3|Votre contribution
+repo_sticker|À vous de jouer
+gh_bottom1|À utiliser. À modifier. À faire grandir.
+gh_bottom2|Un terminal fait pour construire. Un projet auquel contribuer.
+dl_eyebrow|VOTRE PROCHAINE IDÉE MÉRITE DE PRENDRE VIE.
+dl_h2|Ouvrez Zarp.<br>Lancez la suite.
+dl_p|Un terminal pour vos agents, vos projets et tout ce que vous allez créer.
+dl_mac_h|Zarp pour Mac
+dl_mac_meta|Version {{VERSION}} · macOS 11 ou plus récent, Apple Silicon · {{MAC_SIZE_MB}} Mo
+dl_mac_btn|Télécharger Zarp.dmg
+dl_mac_s1|<b>Ouvrez le DMG</b> et glissez Zarp dans Applications.
+dl_mac_s2|<b>macOS bloque le premier lancement.</b> Zarp n’est pas encore notarisé par Apple. Ouvrez Zarp une fois, cliquez sur <b>Terminé</b>, puis allez dans <b>Réglages Système › Confidentialité et sécurité</b> et cliquez sur <b>Ouvrir quand même</b>.
+dl_win_h|Zarp pour Windows
+dl_win_meta|Version {{VERSION}} · Windows 10 et 11, 64 bits · {{WIN_SIZE_MB}} Mo
+dl_win_btn|Télécharger ZarpSetup.exe
+dl_win_s1|<b>Lancez ZarpSetup.exe.</b> Il s’installe pour votre utilisateur seulement, sans droits d’administrateur.
+dl_win_s2|<b>Windows peut vous avertir.</b> L’installeur n’est pas encore signé : SmartScreen affiche « Windows a protégé votre ordinateur ». Cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>.
+dl_s3|<b>Lancez <code>claude</code> ou <code>codex</code></b> dans un onglet. Le panneau latéral repère la session tout seul.
+dl_note|Gratuit, sans compte. Gardez votre Claude Code ou votre Codex : Zarp lance les CLI que vous avez déjà.
+dl_other|Mac Intel ou Linux ? Zarp se compile depuis les <a href="https://github.com/guillaumevergano/zarp">sources</a> (<code>./script/run</code>). Publié le {{DATE}}.
+dl_other_nomac|Mac ou Linux ? Pas encore d’installeur : Zarp se compile depuis les <a href="https://github.com/guillaumevergano/zarp">sources</a> (<code>./script/run</code>). Publié le {{DATE}}.
+cred_fork|Zarp est un fork de <a href="https://github.com/dominikmartn/harp">HARP</a>, lui-même fork du terminal open source <a href="https://github.com/warpdotdev/warp">Warp</a>. Zarp est un projet indépendant, sans lien avec Warp ni approuvé par Warp.
+cred_src|Le code source complet de chaque version est sur <a href="https://github.com/guillaumevergano/zarp">GitHub</a>, sous les mêmes licences que Warp (AGPL-3.0 et MIT). Polices : DM Sans et JetBrains Mono, sous licence SIL Open Font.
+foot_tag|Un terminal. Tous vos projets.
+foot_made|Créé par Guillaume Vergano
+foot_source|Code source
+foot_licence|Licence
