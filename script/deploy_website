@@ -17,16 +17,19 @@
 #   --dmg          DMG Mac (défaut : dist/Zarp-<version>.dmg, fait par
 #                  `script/release_macos --self-signed`).
 #
-# Variables : ZARP_SITE_HOST (défaut root@217.15.170.29), ZARP_SITE_SSH_KEY (défaut
-# ~/.ssh/vainkeurz_vps).
+# Variables : ZARP_SITE_HOST (utilisateur@serveur) et ZARP_SITE_SSH_KEY (chemin de la clé SSH),
+# lues dans l'environnement ou dans ~/.zarp/deploy_website.env (hors dépôt). Inutiles avec
+# --build-only.
 
 set -eo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")"/.. && pwd)"
 cd "${REPO_ROOT}"
 
-HOST="${ZARP_SITE_HOST:-root@217.15.170.29}"
-KEY="${ZARP_SITE_SSH_KEY:-$HOME/.ssh/vainkeurz_vps}"
+# shellcheck disable=SC1091
+[[ -f "${HOME}/.zarp/deploy_website.env" ]] && source "${HOME}/.zarp/deploy_website.env"
+HOST="${ZARP_SITE_HOST:-}"
+KEY="${ZARP_SITE_SSH_KEY:-}"
 REMOTE_DIR=/var/www/zarp-app
 INSTALLER=script/windows/Output/ZarpSetup.exe
 DMG=""
@@ -41,6 +44,11 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+if [[ "${BUILD_ONLY}" == 0 && ( -z "${HOST}" || -z "${KEY}" ) ]]; then
+  echo "Serveur inconnu : définir ZARP_SITE_HOST et ZARP_SITE_SSH_KEY (ou ~/.zarp/deploy_website.env)." >&2
+  exit 1
+fi
 
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)"
 DMG="${DMG:-dist/Zarp-${VERSION}.dmg}"
