@@ -1,180 +1,183 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-    <img src="images/hero-light.png" width="800" alt="Harp: the app icon and name above a Harp window with sessions grouped in the sidebar and a Claude Code session at work, with agents working, waiting for you, done and set aside">
-  </picture>
+  <a href="https://zarp-app.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="images/zarp/hero-dark.png">
+      <img src="images/zarp/hero-light.png" width="820" alt="Zarp: the app icon, a cream retro computer with a pink prompt on a lavender grid, next to the line “Your agents code. You get ahead.”">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  Run many Claude Code and Codex agents side by side, in one calm sidebar that tells you which one needs you.
+  <a href="https://zarp-app.com"><img alt="Download for macOS" src="https://img.shields.io/badge/macOS-signed%20%26%20notarized-6035c1?logo=apple&logoColor=white"></a>
+  <a href="https://zarp-app.com"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-10%20%26%2011-6035c1?logo=windows&logoColor=white"></a>
+  <a href="https://discord.gg/4tJeRGuyx5"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-ff0082?logo=discord&logoColor=white"></a>
+  <a href="LICENSE-AGPL"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2b194c"></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE-AGPL"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-  <img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS-lightgrey">
+  <b><a href="https://zarp-app.com">Download</a></b> ·
+  <a href="https://discord.gg/4tJeRGuyx5">Discord</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Harp is an unofficial fork of the open-source [Warp](https://github.com/warpdotdev/warp) terminal.
-It replaces the tab bar with a sidebar built for long-running coding agents and keeps the rest of
-Warp as it is.
+**Zarp is the terminal for your coding agents.** Run Claude Code, Codex or any CLI agent on several
+projects and worktrees at once, and always see which one needs you, what each one costs and which
+branch it is on. Free and open source, for macOS and Windows.
 
-## What it adds
+<p align="center">
+  <img src="images/zarp/window.png" width="900" alt="A Zarp window: the lavender sidebar lists two projects and their sessions, a pink ring marks the one that needs you; on the right, Claude Code adds a search feature, with the folder, branch, model, context and cost in the header">
+</p>
+
+## What Zarp gives you
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="images/sidebar-dark.png">
-        <img src="images/sidebar.png" width="100%" alt="Sidebar rows showing needs you, background work, working, done and inactive">
-      </picture>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="images/working-rings-dark.gif">
-        <img src="images/working-rings-light.gif" width="100%" alt="Working rings turning next to sessions whose agents are running">
-      </picture>
+      <img src="images/zarp/needs-you.png" width="100%" alt="Claude Code asks for permission to run the tests; the session is marked “Needs you” in pink in the sidebar and in the header">
     </td>
     <td width="50%" valign="top">
-      <h3>Agent states at a glance</h3>
-      <p>Each row shows whether its Claude Code or Codex session is working, waiting for you or
-      done, with an unread mark until you look. A dot means background work is still running;
-      a moon marks a tab you set aside. Cmd+R renames a tab.</p>
-      <h3>Groups that stay put</h3>
-      <p>Put tabs into named groups. With the tmux integration on, the group and the order are
-      stored on the tmux sessions, so they survive a restart and other tmux clients see the
-      same layout.</p>
+      <h3>🩷 See who needs you</h3>
+      <p>Every Claude Code and Codex session shows its state in the sidebar, and rows are sorted by
+      it: <b>needs you</b>, <b>working</b>, <b>done</b>. Start several agents, do something else,
+      and come back exactly where you are needed.</p>
+      <h3>💸 Model, context and cost</h3>
+      <p>Each Claude session shows its model and the context it uses, pink above 80 %. The terminal
+      header gives the folder, the branch, the model, the cost and the state. The sidebar footer
+      keeps your 5-hour and weekly usage in sight.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="images/limit-rings-dark.png">
-        <img src="images/limit-rings.png" width="100%" alt="Usage-limit rings for Claude and Codex in the sidebar footer">
-      </picture>
+      <h3>📁 Your projects first</h3>
+      <p>Pin your projects at the top of the sidebar with an emoji, their apps and a local dev URL.
+      Click a project for a terminal, an app for a terminal with Claude already running.</p>
+      <h3>⌘T: your recent repositories</h3>
+      <p>The pink <b>+</b> or <b>⌘T</b> lists your last 12 repositories. Enter opens a terminal,
+      ⌘Enter opens it with Claude, Esc gives you a plain shell.</p>
+      <h3>🌿 One worktree per task</h3>
+      <p><i>New worktree with Claude</i> creates a git worktree under
+      <code>~/.zarp/worktrees/&lt;repo&gt;/&lt;branch&gt;</code> and starts Claude in it, so two
+      agents never share a branch.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>Limit rings</h3>
-      <p>Two rings per provider in the footer: the 5 hour window and the weekly limit. Hover one
-      for the numbers and reset times. Codex's come from its own session logs, Claude's from
-      Claude Code's status line (see <a href="#limit-rings">below</a>). Harp fetches nothing and
-      reads no credentials.</p>
-      <h3>Phone-friendly tmux</h3>
-      <p>Tabs attached to tmux follow their session: name, group, read and inactive flags.
-      A session started elsewhere, for example from your phone over ssh, can ask for a tab
-      with <code>tmux set-option @warp_adopt 1</code>.</p>
+      <img src="images/zarp/recent-projects.png" width="100%" alt="The recent projects page in the terminal card: a filter field and eight repositories, the first one highlighted with a pink “Claude” button">
     </td>
   </tr>
 </table>
 
-Everything else is upstream Warp, including its AI and cloud features (agents, Warp Drive, session
-sharing, login). They talk to Warp's servers exactly as upstream does; Harp adds no servers of its
-own. Logging in through Harp is untested.
+And the small things: a pink bar in the margin next to each of your messages, trash (⌘⇧⌫) and stop
+(⌘.) icons on Claude Code's input line, the *Céramique nuit* theme with DM Sans and JetBrains Mono.
 
-## Install
+<sub>Screenshots show the demo on <a href="https://zarp-app.com">zarp-app.com</a>, a replica of the
+app with made-up projects.</sub>
 
-**Download:** grab the latest `Harp-<version>.dmg` from [Releases](../../releases/latest) and drag
-Harp into Applications. Harp has its own bundle id (`com.dominikmartn.Harp`), URL scheme (`harp://`)
-and settings folder (`~/.harp`), so it runs next to Warp without sharing anything.
+## Download
 
-**Updates:** Harp checks the latest GitHub release every 10 minutes, the same way Warp checks its
-own server. When the release's version is newer than `version` in `app/Cargo.toml` of the running
-build, Harp downloads its DMG in the background, checks that it is signed by Harp's Developer ID
-team, and offers to restart into it. To try this on an installed build, launch it with an older
-version: `open --env HARP_UPDATE_PRETEND_VERSION=0.0.1 /Applications/Harp.app`.
+Get it from **[zarp-app.com](https://zarp-app.com)**.
 
-**Build from source** (macOS, Rust toolchain from `rust-toolchain.toml`):
+- **macOS** (Apple Silicon, macOS 11 or later): signed and notarized by Apple. Open the DMG, drag
+  Zarp to Applications, open it.
+- **Windows** (10 and 11, 64-bit): run `ZarpSetup.exe`, installed for your user only, no admin
+  rights. The installer is not code-signed yet: if SmartScreen warns you, click *More info*, then
+  *Run anyway*.
 
-```sh
-./script/bootstrap   # one-time: toolchain and build dependencies
-./script/run         # builds target/debug/bundle/osx/Harp.app and launches it
-```
+Then run `claude` or `codex` in a tab: the sidebar picks the session up on its own. Zarp runs the
+CLIs you already have, with your own plan; it adds no account and no server.
 
-`script/macos/run` signs with the first "Apple Development" identity in your keychain and falls
-back to an ad-hoc signature. A signed, notarizable release DMG comes from `script/release_macos`
-(see `--help`).
+Zarp keeps to itself: its own bundle id (`com.guillaumevergano.Zarp`), URL scheme (`zarp://`) and
+settings folder (`~/.zarp`), so it runs next to Warp or Harp without sharing anything.
+
+## Community and help
+
+Join the **[Zarp Discord](https://discord.gg/4tJeRGuyx5)**:
+
+- 🙋 **support** — questions, install problems, something that does not work
+- 🐞 **bugs** — one thread per bug, with your OS and Zarp version
+- 💡 **ideas** — suggest a feature and vote for others with 👍
+- 🛠️ **contributing** — build Zarp, discuss your pull request
+
+GitHub issues work too. Security issues stay private: see [SECURITY.md](SECURITY.md).
 
 ## Settings
 
-### Limit rings
-
-The rings are on by default and show the agents you use:
-
-- **Codex:** read from the `rate_limits` Codex logs into `~/.codex/sessions` (or `$CODEX_HOME`).
-  They appear once Codex has answered at least once.
-- **Claude Code:** Claude Code hands its plan limits only to its status line. On first start, if
-  `~/.claude/settings.json` has no `statusLine` yet, Harp adds one that saves the status line's
-  input to `~/.harp/claude-statusline.json` and prints nothing. A status line you already have is
-  left alone; to keep yours and get the rings, save the input first, for example
-  `"command": "tee ~/.harp/claude-statusline.json | your-command"`. The rings appear after Claude
-  Code's next answer, for Claude.ai plans (not API keys).
-
-More providers can come from a JSON file another tool keeps current
-([format](docs/limit-rings.md)); its entries replace Harp's own readings of the same name.
-
-### Other extras
-
-The other extras are off by default. Turn them on in `~/.harp/settings.toml`; the app reloads the
-file when it changes.
-
-```toml
-[integrations.limit_rings]
-enabled = true
-file = "~/.cache/limit-rings.json"
-
-[integrations.tmux]
-enabled = true
-```
+Zarp reads `~/.zarp/settings.toml` (on Windows, `%LOCALAPPDATA%\guillaumevergano\Zarp\config`) and
+reloads it when it changes. The ones specific to Zarp:
 
 | Setting | Default | Effect |
 |---|---|---|
-| `integrations.limit_rings.enabled` | `true` | Shows the limit rings in the sidebar footer. |
-| `integrations.limit_rings.file` | `""` | Optional JSON file with more providers; `~` is your home folder. |
-| `integrations.tmux.enabled` | `false` | Tmux sync (names, groups, order, flags, adopting sessions) and agent detection inside tmux. Polls every 10 s. |
-| `integrations.tmux.session_script` | `""` | Optional script that renames and regroups instead of the built-in tmux commands: `<script> rename <shell_pid> <group> <title>`, `<script> group <session_id> <old_group> <new_group>`. |
-| `appearance.vertical_tabs.full_tab_menu` | `true` | `false` shrinks the tab and group menus to the essentials. Also in Settings > Appearance > Tabs. |
-| `agents.third_party.should_render_cli_agent_toolbar` | `false` | `true` brings back upstream's toolbar under CLI agent sessions. With it off, update the Warp plugin for Claude Code through Claude Code's plugin marketplace. |
+| `appearance.vertical_tabs.favourite_projects` | `[]` | Your pinned projects: name, folder, `emoji`, `dev_url`, `apps`, `collapsed`. Easier from the **+** of the *Projects* header. |
+| `appearance.vertical_tabs.session_badge` | `model_context` | Badge after Claude sessions: `model_context`, `model`, `model_cost` or `off`. |
+| `appearance.vertical_tabs.sidebar_scheme` | `light` | Sidebar palette: `light`, `dark`, or `theme` to follow the terminal theme. |
+| `integrations.limit_rings.provider` | `claude` | Which provider's usage the footer gauges show. |
+| `integrations.claude_command` | `claude --dangerously-skip-permissions` | Command used by app rows, *Open with Claude* and worktrees. |
+| `integrations.tmux.enabled` | `false` | macOS: tmux sync of names, groups and order, and agent detection inside tmux. |
 
-A Claude Code hook that reports background tasks to the sidebar lives in
-[integrations/claude-code](integrations/claude-code/README.md).
+**Usage and badges:** Claude Code hands its model, context, cost and plan limits only to its status
+line. Zarp installs its own status line script (`~/.zarp/claude-statusline.sh`) unless you already
+have a personal one, which it never replaces. The numbers appear after Claude Code's next answer.
+
+## Build from source
+
+macOS, with the Rust toolchain pinned in `rust-toolchain.toml` and [Git LFS](https://git-lfs.com):
+
+```sh
+git clone https://github.com/guillaumevergano/zarp.git && cd zarp
+./script/bootstrap   # once: toolchain and build dependencies
+./script/run         # builds target/debug/bundle/osx/Zarp.app and opens it
+```
+
+`./script/install_local` builds a release and copies it to `/Applications/Zarp.app`.
+`./script/release_macos --self-signed` (or `--notarize` with a Developer ID) makes a DMG.
+
+**Windows:** install Git for Windows with Git LFS, then in PowerShell at the repository root run
+`$env:WARP_SKIP_GCLOUD_AUTH='1'; .\script\windows\bootstrap.ps1` once. `./script/run` from Git Bash
+builds and starts Zarp; `.\script\windows\install_local.ps1` builds the installer and installs it.
+
+**Linux and Intel Macs** build from source the same way; there is no package yet.
+
+Run `./script/presubmit` (format, clippy, tests) before sending a change. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 <details>
 <summary>Details for contributors</summary>
 
-**Removed on purpose:** the tab bar's search field, view options and tab-config buttons in the
-sidebar layout (new tabs come from Cmd+T, a double-click or the right-click menu on empty sidebar
-space), the sidebar divider option and the title-strip panel toggles.
+**Internal names stay Warp's:** the `warp-oss` binary, the crates, the `WARPOSS_*` switches and the
+`@warp_*` tmux options. The display name comes from `app_display_name!()` in `app/src/lib.rs`.
+
+**Where the Zarp parts live:** the sidebar (projects, rows, footer gauges, card header) in
+`app/src/workspace/view/vertical_tabs.rs`, the recent projects page in
+`app/src/workspace/view/new_tab_launcher.rs`, the Claude input icons in
+`app/src/terminal/view/claude_input_actions.rs`, the message marks in
+`app/src/terminal/view/user_message_marks.rs`. The design reference is
+[docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 **Development switches** (environment, at launch): `WARPOSS_STATUS_TRACE=1` logs every change of a
-row's shown status to `~/Library/Logs/harp.log` as a `[status-check]` line, for regression checks
-against an agent's transcript. `WARPOSS_SKIP_LOGIN=1` starts with a test user and fails every
-authenticated request, for automated runs without a login. `WARP_DATA_PROFILE=<name>` (debug
-builds) keeps settings and data in `~/.harp-<name>`.
-
-**Identity:** the name comes from `app_display_name!()` in `app/src/lib.rs`. Bundle id, URL scheme
-and settings folder are set in `app/Cargo.toml`, `app/src/bin/oss.rs`,
-`crates/warp_core/src/channel/state.rs`, `crates/warp_core/src/paths.rs`, `script/macos/bundle`,
-`script/macos/run`, `crates/warpui/src/browser.rs`, `app/channels/oss/com.dominikmartn.Harp.desktop`
-and `flake.nix`. Internal names stay Warp's: the `warp-oss` binary, the crates, the `WARPOSS_*`
-switches and the `@warp_*` tmux options other tmux clients read.
-
-Run `./script/presubmit` (format, clippy, tests) before sending changes.
+row's shown status to `~/Library/Logs/zarp.log`. `WARPOSS_SKIP_LOGIN=1` starts with a test user,
+for automated runs. `WARP_DATA_PROFILE=<name>` (debug builds) keeps settings and data apart.
 
 </details>
 
-## Based on Warp
+## Based on HARP and Warp
 
-Harp is an unofficial fork of [warpdotdev/warp](https://github.com/warpdotdev/warp) and is not
-made, endorsed or supported by Warp (Denver Technologies, Inc.) or affiliated with them. "Warp" is
-their name. Please report issues with Harp here, not to Warp.
+Zarp is a fork of [HARP](https://github.com/dominikmartn/harp) by Dominik Martin, itself an
+unofficial fork of the open-source [Warp](https://github.com/warpdotdev/warp) terminal. Zarp is an
+independent project, not made, endorsed or supported by Warp (Denver Technologies, Inc.) or by
+HARP's author. Please report issues with Zarp here or on the Discord, not to them.
 
 ## Credits
 
-- [Warp](https://github.com/warpdotdev/warp), the terminal Harp is built on, and the open-source
+- [Warp](https://github.com/warpdotdev/warp), the terminal Zarp is built on, and the open-source
   projects it depends on ([list](https://docs.warp.dev/help/licenses)).
-- Sidebar icons from the [Hugeicons](https://hugeicons.com) free set (MIT) and
-  [Phosphor](https://phosphoricons.com) (MIT); the licenses are in
-  `app/assets/bundled/svg/hugeicons/` and `app/assets/bundled/svg/phosphor/`.
+- [HARP](https://github.com/dominikmartn/harp), for the agent sidebar Zarp grew from.
+- Sidebar icons from [Hugeicons](https://hugeicons.com) (MIT) and [Phosphor](https://phosphoricons.com)
+  (MIT); fonts [DM Sans](https://fonts.google.com/specimen/DM+Sans) and
+  [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License).
 
 ## License
 
 Like upstream, the code is under the [GNU AGPL v3](LICENSE-AGPL), except the `warpui` and
 `warpui_core` crates, which are [MIT](LICENSE-MIT). If you run a modified version for others over a
 network, the AGPL asks you to offer them its source.
+
+<p align="center"><sub>Vibe coded with 🫶 by Guillaume from Paris 🇫🇷</sub></p>

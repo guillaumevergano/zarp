@@ -1,14 +1,25 @@
 # Security Policy
 
-We take security seriously at Warp and appreciate the efforts of security researchers who help keep our users safe.
+Thank you for helping keep Zarp and its users safe.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you believe you've found a security vulnerability, please follow responsible disclosure practices and **do not** open a public GitHub issue or pull request, as this could expose the vulnerability before a fix is available.
+Please **do not** open a public issue, pull request or Discord post for a security problem.
+Report it privately, through either:
 
-Instead, please report it through one of the following channels:
+- **GitHub:** [open a private security advisory](https://github.com/guillaumevergano/zarp/security/advisories/new);
+- **Discord:** in the [Zarp server](https://discord.gg/4tJeRGuyx5), press *Open a private ticket*
+  in 🎫 private-support. Only you and the maintainers see the ticket.
 
-- **Email:** [security@warp.dev](mailto:security@warp.dev)
-- **GitHub Security Advisory:** [Open a private advisory](https://github.com/warpdotdev/Warp/security/advisories/new)
+Include what you found, how to reproduce it, the Zarp version and your system. We will acknowledge
+your report as soon as we can and keep you informed while we fix it.
 
-We will acknowledge your report promptly and work with you to understand and resolve the issue as quickly as possible.
+## Supported versions
+
+Only the latest release, available on [zarp-app.com](https://zarp-app.com), receives security fixes.
+
+## Scope
+
+Zarp is built on [Warp](https://github.com/warpdotdev/warp). If the problem is in Warp's own code
+and affects Warp too, report it to Warp as well, following
+[their security policy](https://github.com/warpdotdev/warp/security/policy).

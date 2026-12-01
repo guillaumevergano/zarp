@@ -1,5 +1,9 @@
 # Frequently Asked Questions
 
+> [!NOTE]
+> This FAQ comes from upstream Warp and is about contributing to Warp. For Zarp, see
+> [CONTRIBUTING.md](CONTRIBUTING.md) and the [Zarp Discord](https://discord.gg/4tJeRGuyx5).
+
 This FAQ covers the questions we hear most often about contributing to the Warp client, working with agents in this repository, and how this repo fits into Warp the product. For the full contribution flow, see [CONTRIBUTING.md](CONTRIBUTING.md). For engineering details — build setup, code style, testing — see [AGENTS.md](AGENTS.md).
 
 ## Contributing
