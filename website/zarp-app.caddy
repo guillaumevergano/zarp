@@ -22,7 +22,7 @@ zarp-app.com {
 	# /fr/, /es/), la feuille de style et le script (versionnés par ?v=) se revalident pour qu'une nouvelle version se voie tout de suite.
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=604800"
-	@page path / /index.html /fr/ /fr/index.html /es/ /es/index.html /style.css /demo.js
+	@page path / /index.html /fr/ /fr/index.html /es/ /es/index.html /style.css /demo.js /blog.css /blog/* /sitemap.xml
 	header @page Cache-Control "no-cache"
 
 	# Les installeurs portent leur version dans le nom : immuables.

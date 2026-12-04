@@ -12,6 +12,7 @@ nav_aria|Navegación
 lang_aria|Idioma
 nav_demo|En acción
 nav_open|Código abierto
+nav_blog|Blog
 nav_get|Obtener Zarp
 hero_eyebrow|EL TERMINAL DEFINITIVO PARA DESARROLLADORES DE IA
 hero_h1|Tus agentes programan.<br><em>Tú tomas ventaja.</em>

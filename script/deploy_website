@@ -22,6 +22,9 @@
 #                  `script/release_macos --self-signed`). S'il manque, celui de la même version
 #                  déjà en ligne est gardé ; sans lui non plus, la page sort sans la carte Mac.
 #
+# Le blog anglais (website/blog/posts → /blog/, flux RSS et sitemap.xml) est construit par
+# script/build_blog.mjs (Node 22, sans dépendance) ; un article invalide arrête tout.
+#
 # Variables : ZARP_SITE_HOST (utilisateur@serveur) et ZARP_SITE_SSH_KEY (chemin de la clé SSH),
 # lues dans l'environnement ou dans ~/.zarp/deploy_website.env (hors dépôt). Inutiles avec
 # --build-only.
@@ -107,7 +110,7 @@ fi
 OUT=target/website
 rm -rf "${OUT}"
 mkdir -p "${OUT}"
-cp -R website/assets website/style.css website/demo.js "${OUT}/"
+cp -R website/assets website/style.css website/blog.css website/demo.js "${OUT}/"
 
 # Remplace chaque {{t:clé}} du gabarit par le texte de la langue ; une clé absente arrête tout.
 translate() { # <langue>
@@ -148,6 +151,8 @@ for LANGUAGE in en fr es; do
     exit 1
   fi
 done
+node script/build_blog.mjs "${OUT}"
+
 echo "Site assemblé dans ${OUT} (Zarp ${VERSION} ; Windows ${WIN_SIZE_MB} Mo, sha256 ${WIN_SHA256} ; Mac ${MAC_SIZE_MB} Mo, sha256 ${MAC_SHA256})."
 
 if [[ "${BUILD_ONLY}" == 1 ]]; then

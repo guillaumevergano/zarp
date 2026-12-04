@@ -12,6 +12,7 @@ nav_aria|Navigation
 lang_aria|Language
 nav_demo|In action
 nav_open|Open source
+nav_blog|Blog
 nav_get|Get Zarp
 hero_eyebrow|THE ULTIMATE TERMINAL FOR AI DEVELOPERS
 hero_h1|Your agents code.<br><em>You get ahead.</em>
