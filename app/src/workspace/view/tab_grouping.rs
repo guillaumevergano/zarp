@@ -1511,8 +1511,8 @@ impl Workspace {
         );
     }
 
-    /// Zarp: "Add to projects" at the end of the vertical tabs' tab menu, when the tab's shell
-    /// is in a folder that is not a favourite project yet.
+    /// Zarp: "Add to favorites" at the end of the vertical tabs' tab menu, when the tab's shell
+    /// is in a folder that is not a favorite yet (at the top level or in a folder).
     pub(super) fn add_sidebar_project_menu_item(
         &self,
         tab_index: usize,
@@ -1538,7 +1538,7 @@ impl Workspace {
         let already_a_project = TabSettings::as_ref(ctx)
             .favourite_projects
             .value()
-            .0
+            .all_projects()
             .iter()
             .any(|project| project.path == pwd);
         if already_a_project {
@@ -1548,7 +1548,7 @@ impl Workspace {
             menu_items.push(MenuItem::Separator);
         }
         menu_items.push(
-            MenuItemFields::new("Add to projects")
+            MenuItemFields::new("Add to favorites")
                 .with_on_select_action(WorkspaceAction::AddTabFolderToProjects {
                     pane_group_id: tab.pane_group.id(),
                 })

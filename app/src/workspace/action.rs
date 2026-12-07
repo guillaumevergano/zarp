@@ -125,27 +125,28 @@ pub enum AutoCloudHandoffTrigger {
     Uri,
 }
 
-/// Zarp: a row of the sidebar's "Projects" section: a project, or one of its apps.
+/// Zarp: a row of the sidebar's "Favorites" section: an item at the top level (a project or a
+/// folder), or a project inside the folder `item`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ProjectRef {
-    pub project: usize,
-    pub app: Option<usize>,
+    pub item: usize,
+    pub child: Option<usize>,
 }
 
 impl ProjectRef {
-    pub fn project(project: usize) -> Self {
-        Self { project, app: None }
+    pub fn top(item: usize) -> Self {
+        Self { item, child: None }
     }
 
-    pub fn app(project: usize, app: usize) -> Self {
+    pub fn in_folder(folder: usize, child: usize) -> Self {
         Self {
-            project,
-            app: Some(app),
+            item: folder,
+            child: Some(child),
         }
     }
 
-    pub fn is_app(&self) -> bool {
-        self.app.is_some()
+    pub fn is_in_folder(&self) -> bool {
+        self.child.is_some()
     }
 }
 
@@ -883,12 +884,12 @@ pub enum WorkspaceAction {
     ShowHoaOnboardingFlow,
     /// Open the "New worktree" modal for creating a reusable worktree tab config.
     OpenNewWorktreeModal,
-    /// Zarp: favourite projects in the sidebar (`appearance.vertical_tabs.favourite_projects`).
-    /// Open a tab in the project's (or app's) folder.
+    /// Zarp: the sidebar's favorites (`appearance.vertical_tabs.favourite_projects`): projects
+    /// and folders of projects. Open a tab in the project's folder.
     OpenFavouriteProject {
         target: ProjectRef,
     },
-    /// Open a tab in the folder and start `claude` in it.
+    /// Open a tab in the folder and start `claude` in it (a click on a project).
     OpenFavouriteProjectWithClaude {
         target: ProjectRef,
     },
@@ -896,25 +897,38 @@ pub enum WorkspaceAction {
     OpenFavouriteProjectWorktree {
         target: ProjectRef,
     },
-    /// The project's right-click menu at `position`.
+    /// The project's or the folder's right-click menu at `position`.
     OpenFavouriteProjectMenu {
         target: ProjectRef,
         position: Vector2F,
     },
-    /// The "Edit project" modal: name, emoji, dev server command.
+    /// The "Edit project" modal (name, emoji, local site), or "Edit folder" (name, emoji).
     EditFavouriteProject {
         target: ProjectRef,
     },
     RemoveFavouriteProject {
         target: ProjectRef,
     },
-    /// Pick a folder to add to the projects.
+    /// Pick a folder to add to the favorites, at the top level.
     AddFavouriteProject,
-    /// Pick a folder to add as an app of the project.
-    AddFavouriteProjectApp {
-        index: usize,
+    /// The "Favorites" header's "+" menu at `position`: add a project, or a new folder.
+    OpenFavouritesAddMenu {
+        position: Vector2F,
     },
-    /// Fold or unfold the project's apps.
+    /// Pick a folder to add as a project of the folder of favorites `folder`.
+    AddFavouriteProjectToFolder {
+        folder: usize,
+    },
+    /// A new folder of favorites, then its "Edit folder" modal; `moving` goes into it.
+    NewFavouriteFolder {
+        moving: Option<ProjectRef>,
+    },
+    /// Move a project into the folder of favorites `folder`, or to the top level with `None`.
+    MoveFavouriteProject {
+        target: ProjectRef,
+        folder: Option<usize>,
+    },
+    /// Fold or unfold the folder's projects.
     ToggleFavouriteProjectCollapsed {
         index: usize,
     },
@@ -922,7 +936,7 @@ pub enum WorkspaceAction {
     OpenFavouriteProjectUrl {
         target: ProjectRef,
     },
-    /// Add the folder the tab's shell is in to the projects ("Add to projects" in the tab menu).
+    /// Add the folder the tab's shell is in to the favorites ("Add to favorites" in the tab menu).
     AddTabFolderToProjects {
         pane_group_id: EntityId,
     },
@@ -1087,6 +1101,8 @@ impl WorkspaceAction {
             | RemoveFavouriteProject { .. }
             | AddTabFolderToProjects { .. }
             | ToggleFavouriteProjectCollapsed { .. }
+            | MoveFavouriteProject { .. }
+            | NewFavouriteFolder { .. }
             | OpenFavouriteProjectUrl { .. }
             | AddTerminalTab { .. }
             | AddTabWithShell { .. }
@@ -1213,7 +1229,8 @@ impl WorkspaceAction {
             | OpenFavouriteProjectMenu { .. }
             | EditFavouriteProject { .. }
             | AddFavouriteProject
-            | AddFavouriteProjectApp { .. }
+            | AddFavouriteProjectToFolder { .. }
+            | OpenFavouritesAddMenu { .. }
             | ToggleProjectsSectionCollapsed
             | OpenNewWorktreeRepoPicker
             | OpenWorktreeInRepo { .. }

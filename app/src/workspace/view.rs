@@ -11595,16 +11595,13 @@ impl Workspace {
         ctx.notify();
     }
 
-    // ---- Zarp: favourite projects ------------------------------------------------------------
+    // ---- Zarp: favorites (projects and folders of projects) -------------------------------
 
+    /// The favorites as the sidebar shows them (the apps of an earlier Zarp as folders).
     fn favourite_projects(
         ctx: &AppContext,
     ) -> Vec<crate::workspace::tab_settings::FavouriteProject> {
-        TabSettings::as_ref(ctx)
-            .favourite_projects
-            .value()
-            .0
-            .clone()
+        TabSettings::as_ref(ctx).favourite_projects.value().items()
     }
 
     fn set_favourite_projects(
@@ -11621,17 +11618,25 @@ impl Workspace {
         });
     }
 
-    /// The project's own row, or one of its apps.
+    /// The row's own values: a project's, or a folder's name and emoji.
     fn favourite_project_entry(
         target: ProjectRef,
         ctx: &AppContext,
     ) -> Option<crate::workspace::tab_settings::ProjectEntry> {
         let projects = Self::favourite_projects(ctx);
-        let project = projects.get(target.project)?;
-        match target.app {
-            None => Some(project.entry()),
-            Some(app) => project.apps.get(app).cloned(),
+        let item = projects.get(target.item)?;
+        match target.child {
+            None => Some(item.entry()),
+            Some(child) => item.projects.get(child).cloned(),
         }
+    }
+
+    /// Whether the row is a folder of favorites rather than a project.
+    fn favourite_target_is_folder(target: ProjectRef, ctx: &AppContext) -> bool {
+        target.child.is_none()
+            && Self::favourite_projects(ctx)
+                .get(target.item)
+                .is_some_and(|item| item.is_folder())
     }
 
     fn update_favourite_project_entry(
@@ -11640,17 +11645,17 @@ impl Workspace {
         ctx: &mut ViewContext<Self>,
     ) {
         let mut projects = Self::favourite_projects(ctx);
-        let Some(project) = projects.get_mut(target.project) else {
+        let Some(item) = projects.get_mut(target.item) else {
             return;
         };
-        match target.app {
+        match target.child {
             None => {
-                let mut entry = project.entry();
+                let mut entry = item.entry();
                 edit(&mut entry);
-                project.set_entry(entry);
+                item.set_entry(entry);
             }
-            Some(app) => {
-                let Some(entry) = project.apps.get_mut(app) else {
+            Some(child) => {
+                let Some(entry) = item.projects.get_mut(child) else {
                     return;
                 };
                 edit(entry);
@@ -11660,53 +11665,95 @@ impl Workspace {
         ctx.notify();
     }
 
-    /// Adds `path` to the projects (once), named after its folder, unfolds the section and opens
-    /// the edit modal on the new row.
+    /// Adds `path` to the favorites at the top level (unless it is already a favorite, at the
+    /// top level or in a folder), named after its folder, unfolds the section and opens the edit
+    /// modal on the new row.
     fn add_favourite_project(&mut self, path: String, ctx: &mut ViewContext<Self>) {
         use crate::workspace::tab_settings::{FavouriteProject, canonical_directory_key};
         let path = canonical_directory_key(Path::new(&path));
         self.vertical_tabs_panel.projects_section_collapsed = false;
-        let mut projects = Self::favourite_projects(ctx);
-        if projects.iter().any(|project| project.path == path) {
+        let already = TabSettings::as_ref(ctx)
+            .favourite_projects
+            .value()
+            .all_projects()
+            .iter()
+            .any(|project| project.path == path);
+        if already {
             ctx.notify();
             return;
         }
+        let mut projects = Self::favourite_projects(ctx);
         projects.push(FavouriteProject::for_folder(path));
         let index = projects.len() - 1;
         Self::set_favourite_projects(projects, ctx);
-        self.open_project_edit_modal(ProjectRef::project(index), ctx);
+        self.open_project_edit_modal(ProjectRef::top(index), ctx);
     }
 
-    /// Adds `path` as an app of the project (once), unfolds the project and opens the edit modal
-    /// on the new row.
-    fn add_favourite_project_app(
+    /// Adds `path` to the folder of favorites `folder` (once), unfolds the folder and opens the
+    /// edit modal on the new row.
+    fn add_favourite_project_to_folder(
         &mut self,
-        index: usize,
+        folder: usize,
         path: String,
         ctx: &mut ViewContext<Self>,
     ) {
         use crate::workspace::tab_settings::{ProjectEntry, canonical_directory_key};
         let path = canonical_directory_key(Path::new(&path));
+        self.vertical_tabs_panel.projects_section_collapsed = false;
         let mut projects = Self::favourite_projects(ctx);
-        let Some(project) = projects.get_mut(index) else {
+        let Some(item) = projects.get_mut(folder).filter(|item| item.is_folder()) else {
             return;
         };
-        project.collapsed = false;
-        if project.apps.iter().any(|app| app.path == path) {
+        item.collapsed = false;
+        if item.projects.iter().any(|project| project.path == path) {
             Self::set_favourite_projects(projects, ctx);
             ctx.notify();
             return;
         }
-        project.apps.push(ProjectEntry::for_folder(path));
-        let app = project.apps.len() - 1;
+        item.projects.push(ProjectEntry::for_folder(path));
+        let child = item.projects.len() - 1;
         Self::set_favourite_projects(projects, ctx);
-        self.open_project_edit_modal(ProjectRef::app(index, app), ctx);
+        self.open_project_edit_modal(ProjectRef::in_folder(folder, child), ctx);
     }
 
-    /// The native folder picker; the folder becomes a project, or an app of `project`.
+    /// A new folder of favorites at the end of the list, holding `moving` if given, then its
+    /// "Edit folder" modal.
+    fn new_favourite_folder(&mut self, moving: Option<ProjectRef>, ctx: &mut ViewContext<Self>) {
+        use crate::workspace::tab_settings::FavouriteProject;
+        self.vertical_tabs_panel.projects_section_collapsed = false;
+        let mut projects = Self::favourite_projects(ctx);
+        let mut folder = FavouriteProject::new_folder("New folder".to_owned());
+        if let Some(target) = moving {
+            let Some(entry) =
+                crate::workspace::tab_settings::take_favourite_project(&mut projects, target)
+            else {
+                return;
+            };
+            folder.projects.push(entry);
+        }
+        projects.push(folder);
+        let index = projects.len() - 1;
+        Self::set_favourite_projects(projects, ctx);
+        self.open_project_edit_modal(ProjectRef::top(index), ctx);
+    }
+
+    /// Moves the project `target` into the folder of favorites `folder`, or out of its folder.
+    fn move_favourite_project(
+        target: ProjectRef,
+        folder: Option<usize>,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let mut projects = Self::favourite_projects(ctx);
+        if crate::workspace::tab_settings::move_favourite_project(&mut projects, target, folder) {
+            Self::set_favourite_projects(projects, ctx);
+        }
+    }
+
+    /// The native folder picker; the folder becomes a favorite at the top level, or in the
+    /// folder of favorites `folder`.
     fn open_favourite_project_picker(
         &mut self,
-        project: Option<usize>,
+        folder: Option<usize>,
         ctx: &mut ViewContext<Self>,
     ) {
         ctx.open_file_picker(
@@ -11716,9 +11763,11 @@ impl Workspace {
                     return;
                 };
                 if let Some(handle) = ctx.handle().upgrade(ctx) {
-                    handle.update(ctx, |workspace, ctx| match project {
+                    handle.update(ctx, |workspace, ctx| match folder {
                         None => workspace.add_favourite_project(path, ctx),
-                        Some(index) => workspace.add_favourite_project_app(index, path, ctx),
+                        Some(folder) => {
+                            workspace.add_favourite_project_to_folder(folder, path, ctx)
+                        }
                     });
                 }
             },
@@ -11831,7 +11880,7 @@ impl Workspace {
         self.add_tab_with_pane_layout(panes_layout, Arc::new(HashMap::new()), Some(title), ctx);
     }
 
-    /// A tab in the folder with `claude` started in it (what a click on an app does).
+    /// A tab in the folder with `claude` started in it (what a click on a project does).
     fn open_favourite_project_with_claude(
         &mut self,
         target: ProjectRef,
@@ -11893,16 +11942,17 @@ impl Workspace {
         let Some(entry) = Self::favourite_project_entry(target, ctx) else {
             return;
         };
+        let is_folder = Self::favourite_target_is_folder(target, ctx);
         self.project_edit_modal_target = Some(target);
-        let title = if target.is_app() {
-            "Edit app"
+        let title = if is_folder {
+            "Edit folder"
         } else {
             "Edit project"
         };
         self.project_edit_modal.view.update(ctx, |modal, ctx| {
             modal.set_title(Some(title.to_string()));
             modal.body().update(ctx, |body, ctx| {
-                body.on_open(&entry, ctx);
+                body.on_open(&entry, is_folder, ctx);
             });
         });
         self.project_edit_modal.open();
@@ -11936,14 +11986,17 @@ impl Workspace {
                     Self::update_favourite_project_entry(
                         target,
                         move |entry| {
-                            entry.name = if name.is_empty() {
-                                crate::workspace::tab_settings::ProjectEntry::for_folder(
-                                    entry.path.clone(),
-                                )
-                                .name
-                            } else {
-                                name
-                            };
+                            // An empty name: a project falls back to its folder's, a folder of
+                            // favorites keeps the one it had.
+                            if !name.is_empty() {
+                                entry.name = name;
+                            } else if !entry.path.is_empty() {
+                                entry.name =
+                                    crate::workspace::tab_settings::ProjectEntry::for_folder(
+                                        entry.path.clone(),
+                                    )
+                                    .name;
+                            }
                             entry.emoji = (!emoji.is_empty()).then_some(emoji);
                             entry.dev_url = (!url.is_empty()).then_some(url);
                         },
@@ -11955,40 +12008,61 @@ impl Workspace {
         }
     }
 
+    /// Removes a project, or a folder of favorites (its projects stay, at the top level).
     fn remove_favourite_project(&mut self, target: ProjectRef, ctx: &mut ViewContext<Self>) {
         let mut projects = Self::favourite_projects(ctx);
-        match target.app {
-            None => {
-                if target.project >= projects.len() {
-                    return;
-                }
-                projects.remove(target.project);
-            }
-            Some(app) => {
-                let Some(project) = projects.get_mut(target.project) else {
-                    return;
-                };
-                if app >= project.apps.len() {
-                    return;
-                }
-                project.apps.remove(app);
-            }
+        if crate::workspace::tab_settings::remove_favourite(&mut projects, target) {
+            Self::set_favourite_projects(projects, ctx);
+            ctx.notify();
         }
-        Self::set_favourite_projects(projects, ctx);
-        ctx.notify();
     }
 
     fn toggle_favourite_project_collapsed(&mut self, index: usize, ctx: &mut ViewContext<Self>) {
         let mut projects = Self::favourite_projects(ctx);
-        let Some(project) = projects.get_mut(index) else {
+        let Some(item) = projects.get_mut(index) else {
             return;
         };
-        project.collapsed = !project.collapsed;
+        item.collapsed = !item.collapsed;
         Self::set_favourite_projects(projects, ctx);
         ctx.notify();
     }
 
-    /// The row's menu, in the new-session dropdown at the pointer.
+    /// `items` in the new-session dropdown, at the pointer.
+    fn show_pointer_menu(
+        &mut self,
+        items: Vec<MenuItem<WorkspaceAction>>,
+        position: Vector2F,
+        ctx: &mut ViewContext<Self>,
+    ) {
+        let anchor = NewSessionMenuAnchor::Pointer(position);
+        let menu_height = self.new_session_menu_max_height(anchor, ctx);
+        ctx.update_view(&self.new_session_dropdown_menu, |menu, view_ctx| {
+            menu.set_width(268.);
+            menu.set_height(menu_height);
+            menu.set_items(items, view_ctx);
+            menu.reset_selection(view_ctx);
+        });
+        self.show_new_session_dropdown_menu = Some(anchor);
+        ctx.focus(&self.new_session_dropdown_menu);
+        ctx.notify();
+    }
+
+    /// The "Favorites" header's "+" menu: a project at the top level, or a new folder.
+    fn open_favourites_add_menu(&mut self, position: Vector2F, ctx: &mut ViewContext<Self>) {
+        let items = vec![
+            MenuItemFields::new("Add project…")
+                .with_on_select_action(WorkspaceAction::AddFavouriteProject)
+                .with_icon(icons::Icon::Folder)
+                .into_item(),
+            MenuItemFields::new("New folder…")
+                .with_on_select_action(WorkspaceAction::NewFavouriteFolder { moving: None })
+                .into_item(),
+        ];
+        self.show_pointer_menu(items, position, ctx);
+    }
+
+    /// The row's menu: a folder's (add a project, edit, remove) or a project's (open, worktree,
+    /// local site, move to a folder, edit, remove).
     fn open_favourite_project_menu(
         &mut self,
         target: ProjectRef,
@@ -11998,14 +12072,29 @@ impl Workspace {
         let Some(entry) = Self::favourite_project_entry(target, ctx) else {
             return;
         };
+        if Self::favourite_target_is_folder(target, ctx) {
+            let items = vec![
+                MenuItemFields::new("Add project…")
+                    .with_on_select_action(WorkspaceAction::AddFavouriteProjectToFolder {
+                        folder: target.item,
+                    })
+                    .with_icon(icons::Icon::Folder)
+                    .into_item(),
+                MenuItemFields::new("Edit folder…")
+                    .with_on_select_action(WorkspaceAction::EditFavouriteProject { target })
+                    .into_item(),
+                MenuItemFields::new("Remove folder")
+                    .with_on_select_action(WorkspaceAction::RemoveFavouriteProject { target })
+                    .with_icon(icons::Icon::X)
+                    .into_item(),
+            ];
+            self.show_pointer_menu(items, position, ctx);
+            return;
+        }
         let mut items = vec![
             MenuItemFields::new("Open in a new tab")
                 .with_on_select_action(WorkspaceAction::OpenFavouriteProject { target })
                 .with_icon(icons::Icon::Folder)
-                .into_item(),
-            MenuItemFields::new("Open with Claude")
-                .with_on_select_action(WorkspaceAction::OpenFavouriteProjectWithClaude { target })
-                .with_icon(icons::Icon::Terminal)
                 .into_item(),
             MenuItemFields::new("New worktree with Claude")
                 .with_on_select_action(WorkspaceAction::OpenFavouriteProjectWorktree { target })
@@ -12020,41 +12109,54 @@ impl Workspace {
                     .into_item(),
             );
         }
-        if !target.is_app() {
+        items.push(MenuItem::Separator);
+        for (index, folder) in Self::favourite_projects(ctx).iter().enumerate() {
+            if !folder.is_folder() || target.child.is_some() && index == target.item {
+                continue;
+            }
+            let label = match folder.entry().emoji() {
+                Some(emoji) => format!("Move to {emoji} {}", folder.name),
+                None => format!("Move to {}", folder.name),
+            };
             items.push(
-                MenuItemFields::new("Add app…")
-                    .with_on_select_action(WorkspaceAction::AddFavouriteProjectApp {
-                        index: target.project,
+                MenuItemFields::new(label)
+                    .with_on_select_action(WorkspaceAction::MoveFavouriteProject {
+                        target,
+                        folder: Some(index),
                     })
                     .into_item(),
             );
         }
         items.push(
-            MenuItemFields::new(if target.is_app() {
-                "Edit app…"
-            } else {
-                "Edit project…"
-            })
-            .with_on_select_action(WorkspaceAction::EditFavouriteProject { target })
-            .into_item(),
+            MenuItemFields::new("Move to a new folder…")
+                .with_on_select_action(WorkspaceAction::NewFavouriteFolder {
+                    moving: Some(target),
+                })
+                .into_item(),
+        );
+        if target.is_in_folder() {
+            items.push(
+                MenuItemFields::new("Move out of the folder")
+                    .with_on_select_action(WorkspaceAction::MoveFavouriteProject {
+                        target,
+                        folder: None,
+                    })
+                    .into_item(),
+            );
+        }
+        items.push(MenuItem::Separator);
+        items.push(
+            MenuItemFields::new("Edit project…")
+                .with_on_select_action(WorkspaceAction::EditFavouriteProject { target })
+                .into_item(),
         );
         items.push(
-            MenuItemFields::new("Remove from projects")
+            MenuItemFields::new("Remove from favorites")
                 .with_on_select_action(WorkspaceAction::RemoveFavouriteProject { target })
                 .with_icon(icons::Icon::X)
                 .into_item(),
         );
-        let anchor = NewSessionMenuAnchor::Pointer(position);
-        let menu_height = self.new_session_menu_max_height(anchor, ctx);
-        ctx.update_view(&self.new_session_dropdown_menu, |menu, view_ctx| {
-            menu.set_width(268.);
-            menu.set_height(menu_height);
-            menu.set_items(items, view_ctx);
-            menu.reset_selection(view_ctx);
-        });
-        self.show_new_session_dropdown_menu = Some(anchor);
-        ctx.focus(&self.new_session_dropdown_menu);
-        ctx.notify();
+        self.show_pointer_menu(items, position, ctx);
     }
 
     /// Checks whether the tab config references the special-cased
@@ -25637,8 +25739,14 @@ impl Workspace {
             EditFavouriteProject { target } => self.open_project_edit_modal(*target, ctx),
             RemoveFavouriteProject { target } => self.remove_favourite_project(*target, ctx),
             AddFavouriteProject => self.open_favourite_project_picker(None, ctx),
-            AddFavouriteProjectApp { index } => {
-                self.open_favourite_project_picker(Some(*index), ctx);
+            OpenFavouritesAddMenu { position } => self.open_favourites_add_menu(*position, ctx),
+            AddFavouriteProjectToFolder { folder } => {
+                self.open_favourite_project_picker(Some(*folder), ctx);
+            }
+            NewFavouriteFolder { moving } => self.new_favourite_folder(*moving, ctx),
+            MoveFavouriteProject { target, folder } => {
+                Self::move_favourite_project(*target, *folder, ctx);
+                ctx.notify();
             }
             ToggleFavouriteProjectCollapsed { index } => {
                 self.toggle_favourite_project_collapsed(*index, ctx);

@@ -122,26 +122,37 @@ Windows de Warp. La CI Windows de Warp ne tourne pas sur ce dépôt (elle est r�
 
 ## Feuille de route
 
-1. **Projets favoris dans le panneau latéral** (fait) : section « Projects » en tête du panneau,
-   réglage `appearance.vertical_tabs.favourite_projects` : par projet nom, dossier, `emoji`,
-   `dev_url`, `apps` (sous-dossiers avec les mêmes champs, un seul niveau) et `collapsed`.
-   Le « + » de l'en-tête ouvre le sélecteur de dossier et, le dossier ajouté, la fenêtre
-   « Edit project » (nom, emoji, adresse locale ; Tab passe d'un champ à l'autre,
-   `project_edit_modal.rs`). Clic sur un projet = onglet dans le dossier (`open_project_folder`,
-   sans l'assistant « init project » de Warp ni sa question « Enable … support ») ; clic sur une app = onglet + Claude (`integrations.claude_command`,
-   `claude --dangerously-skip-permissions` par défaut, aussi pour « Open with Claude » et les
-   worktrees). Chevron pour replier les apps ; emoji devant le nom à la place de l'icône dossier ;
-   chips au survol : worktree, et ▶ qui ouvre `dev_url` dans le navigateur par défaut, sans lancer
-   aucune commande (sans adresse : la fenêtre d'édition). Décision du 2026-10-28 : Zarp ne lance
-   pas les serveurs de dev, l'utilisateur les démarre lui-même (via Claude dans chaque projet) ;
-   l'ancien champ `dev_command` est lu puis ignoré. Menu clic droit : « Open in a new tab »,
-   « Open with Claude », « New worktree with Claude » (fenêtre « New worktree » de Warp, worktree
-   sous `~/.zarp/worktrees/<repo>/<branche>`, puis la commande Claude enfilée après `cd`, drapeau
-   `pending_worktree_claude`), « Open <adresse> », « Add app… » (projets seulement),
-   « Edit project/app… », « Remove ». « Add to projects » dans le menu clic droit d'un onglet du
-   panneau (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` dans
-   `action.rs`, `render_framed_projects_section` et `sidebar::project_row` dans `vertical_tabs.rs`,
-   handlers `favourite_project*` dans `view.rs`.
+1. **Favoris dans le panneau latéral** (fait) : section « Favorites » en tête du panneau,
+   réglage `appearance.vertical_tabs.favourite_projects` (clé gardée) : une liste de projets
+   (nom, dossier, `emoji`, `dev_url`) et de dossiers de favoris (`folder = true`, nom, `emoji`,
+   `collapsed`, `projects` : des projets, un seul niveau). Décision du 2026-12-07 : les dossiers
+   remplacent les « apps » d'un projet ; un projet avec `apps` d'une version antérieure est lu
+   comme un dossier du même nom et du même emoji, le projet lui-même en premier (sauf si une app
+   a son chemin) puis ses apps (`FavouriteProjects::items`), et réécrit ainsi au premier
+   changement. Le « + » de l'en-tête ouvre un menu : « Add project… » (sélecteur de dossier puis
+   fenêtre « Edit project » : nom, emoji, adresse locale ; Tab passe d'un champ à l'autre,
+   `project_edit_modal.rs`) et « New folder… » (fenêtre « Edit folder » : nom, emoji). Clic sur
+   un projet, dans un dossier ou non = onglet dans le dossier + Claude (choix de l'utilisateur ;
+   `integrations.claude_command`, `claude --dangerously-skip-permissions` par défaut, aussi pour
+   les worktrees). Clic sur un dossier ou son chevron = replier ; replié, il affiche son nombre de
+   projets. Emoji devant le nom à la place de l'icône dossier ; chips au survol d'un projet :
+   worktree, et ▶ qui ouvre `dev_url` dans le navigateur par défaut, sans lancer aucune commande
+   (sans adresse : la fenêtre d'édition). Décision du 2026-10-28 : Zarp ne lance pas les serveurs
+   de dev, l'utilisateur les démarre lui-même (via Claude dans chaque projet) ; l'ancien champ
+   `dev_command` est lu puis ignoré. Menu clic droit d'un projet : « Open in a new tab » (terminal
+   sans Claude, `open_project_folder`, sans l'assistant « init project » de Warp), « New worktree
+   with Claude » (fenêtre « New worktree » de Warp, worktree sous
+   `~/.zarp/worktrees/<repo>/<branche>`, puis la commande Claude enfilée après `cd`, drapeau
+   `pending_worktree_claude`), « Open <adresse> », une entrée « Move to <dossier> » par dossier
+   (pas de sous-menu : ceux de Warp ne sont pas prêts), « Move to a new folder… », « Move out of
+   the folder », « Edit project… », « Remove from favorites ». Menu d'un dossier : « Add
+   project… », « Edit folder… », « Remove folder » (ses projets remontent au premier niveau).
+   « Add to favorites » dans le menu clic droit d'un onglet du panneau
+   (`add_sidebar_project_menu_item` dans `tab_grouping.rs`). Code : `ProjectRef` (élément, enfant
+   dans un dossier) dans `action.rs` ; modèle, migration et éditions de la liste
+   (`move_favourite_project`, `remove_favourite`, testées dans `tab_settings_tests.rs`) dans
+   `tab_settings.rs` ; `render_framed_projects_section`, `sidebar::favourite_folder_row` et
+   `sidebar::project_row` dans `vertical_tabs.rs` ; handlers `favourite_*` dans `view.rs`.
    Page des derniers dépôts (fait) : ⌘T et le « + » ouvrent dans la carte du terminal les 12
    derniers dépôts git (`view/new_tab_launcher.rs`), lus dans le `ProjectManagementModel` de Warp,
    que chaque dépôt visité remonte en tête (`record_recent_repository`, sur `RepoChanged`).

@@ -1,5 +1,6 @@
-//! Zarp: the modal that edits a favourite project or one of its apps: name, emoji and the
-//! address of its local site. Tab moves between the fields, Enter saves, Escape cancels.
+//! Zarp: the modal that edits a favorite: a project's name, emoji and the address of its local
+//! site, or a folder of favorites' name and emoji. Tab moves between the fields, Enter saves,
+//! Escape cancels.
 
 use warp_editor::editor::NavigationKey;
 use warpui::elements::{
@@ -27,6 +28,8 @@ pub struct ProjectEditModal {
     emoji_editor: ViewHandle<EditorView>,
     url_editor: ViewHandle<EditorView>,
     folder: String,
+    /// Editing a folder of favorites: no path, no local site.
+    is_folder: bool,
     cancel_button_mouse_state: MouseStateHandle,
     submit_button_mouse_state: MouseStateHandle,
 }
@@ -58,7 +61,7 @@ const EMOJI_PLACEHOLDER: &str = if cfg!(target_os = "macos") {
 
 impl ProjectEditModal {
     pub fn new(ctx: &mut ViewContext<Self>) -> Self {
-        let name_editor = Self::add_editor("Project name", ctx);
+        let name_editor = Self::add_editor("Name", ctx);
         let emoji_editor = Self::add_editor(EMOJI_PLACEHOLDER, ctx);
         let url_editor = Self::add_editor("http://localhost:5173", ctx);
         Self {
@@ -66,6 +69,7 @@ impl ProjectEditModal {
             emoji_editor,
             url_editor,
             folder: String::new(),
+            is_folder: false,
             cancel_button_mouse_state: Default::default(),
             submit_button_mouse_state: Default::default(),
         }
@@ -96,9 +100,11 @@ impl ProjectEditModal {
         editor
     }
 
-    /// Shows the entry's values, the name selected so typing replaces it.
-    pub fn on_open(&mut self, entry: &ProjectEntry, ctx: &mut ViewContext<Self>) {
+    /// Shows the entry's values, the name selected so typing replaces it. A folder of favorites
+    /// (`is_folder`) has only a name and an emoji.
+    pub fn on_open(&mut self, entry: &ProjectEntry, is_folder: bool, ctx: &mut ViewContext<Self>) {
         self.folder = entry.path.clone();
+        self.is_folder = is_folder;
         Self::fill(&self.name_editor, Some(&entry.name), ctx);
         Self::fill(&self.emoji_editor, entry.emoji(), ctx);
         Self::fill(&self.url_editor, entry.dev_url(), ctx);
@@ -107,7 +113,7 @@ impl ProjectEditModal {
     }
 
     pub fn on_close(&mut self, ctx: &mut ViewContext<Self>) {
-        for editor in self.editors() {
+        for editor in [&self.name_editor, &self.emoji_editor, &self.url_editor] {
             editor.update(ctx, |editor, ctx| {
                 editor.clear_buffer_and_reset_undo_stack(ctx);
             });
@@ -123,12 +129,13 @@ impl ProjectEditModal {
         });
     }
 
-    fn editors(&self) -> [ViewHandle<EditorView>; 3] {
-        [
-            self.name_editor.clone(),
-            self.emoji_editor.clone(),
-            self.url_editor.clone(),
-        ]
+    /// The fields shown, in Tab order.
+    fn editors(&self) -> Vec<ViewHandle<EditorView>> {
+        let mut editors = vec![self.name_editor.clone(), self.emoji_editor.clone()];
+        if !self.is_folder {
+            editors.push(self.url_editor.clone());
+        }
+        editors
     }
 
     fn submit(&mut self, ctx: &mut ViewContext<Self>) {
@@ -263,20 +270,24 @@ impl View for ProjectEditModal {
                 .finish(),
             )
             .finish();
-        Flex::column()
-            .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
-            .with_child(
+        let mut column = Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
+        if !self.is_folder {
+            column.add_child(
                 Container::new(folder)
                     .with_margin_bottom(FIELD_GAP)
                     .finish(),
-            )
-            .with_child(self.field("Name", &self.name_editor, app))
-            .with_child(self.field("Emoji (optional)", &self.emoji_editor, app))
-            .with_child(self.field(
+            );
+        }
+        column.add_child(self.field("Name", &self.name_editor, app));
+        column.add_child(self.field("Emoji (optional)", &self.emoji_editor, app));
+        if !self.is_folder {
+            column.add_child(self.field(
                 "Local URL (optional, opened in your browser by ▶)",
                 &self.url_editor,
                 app,
-            ))
+            ));
+        }
+        column
             .with_child(Container::new(buttons_row).with_margin_top(10.).finish())
             .finish()
     }

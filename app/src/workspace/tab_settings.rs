@@ -1,3 +1,4 @@
+use crate::workspace::action::ProjectRef;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -528,8 +529,8 @@ settings::macros::implement_setting_for_enum!(
     description: "The badge after a Claude Code session's title in the sidebar: model_context (\"Fable 5.1 · 25%\"), model, model_cost, or off. Read from the status line Zarp sets for Claude Code.",
 );
 
-/// Zarp: what a project and each of its apps carry: a name, a folder, an optional emoji shown
-/// before the name, and an optional local site address (`dev_url`).
+/// Zarp: what a favourite project carries: a name, a folder, an optional emoji shown before the
+/// name, and an optional local site address (`dev_url`).
 #[derive(
     Debug,
     PartialEq,
@@ -539,7 +540,7 @@ settings::macros::implement_setting_for_enum!(
     schemars::JsonSchema,
     settings_value::SettingsValue,
 )]
-#[schemars(description = "An app inside a favourite project: a folder with its own row.")]
+#[schemars(description = "A favourite project inside a folder of the sidebar's favorites.")]
 pub struct ProjectEntry {
     #[schemars(description = "Name shown in the sidebar.")]
     pub name: String,
@@ -591,7 +592,11 @@ impl ProjectEntry {
     }
 }
 
-/// Zarp: a favourite project in the sidebar's "Projects" section, with the apps listed under it.
+/// Zarp: an item of the sidebar's "Favorites" section: a project, or a folder (`folder`) that
+/// lists the projects in `projects`, one level deep. A folder has no `path`.
+///
+/// An earlier Zarp hung "apps" under a project instead (`apps`): such an item is read as a folder
+/// of the same name (`FavouriteProjects::items`) and written back that way.
 #[derive(
     Debug,
     PartialEq,
@@ -601,11 +606,14 @@ impl ProjectEntry {
     schemars::JsonSchema,
     settings_value::SettingsValue,
 )]
-#[schemars(description = "A favourite project shown in the sidebar.")]
+#[schemars(
+    description = "A favourite project, or a folder of favourite projects, shown in the sidebar."
+)]
 pub struct FavouriteProject {
     #[schemars(description = "Name shown in the sidebar.")]
     pub name: String,
-    #[schemars(description = "Folder of the project.")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[schemars(description = "Folder of the project (none for a folder of favorites).")]
     pub path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(description = "Emoji shown before the name instead of the folder icon.")]
@@ -620,13 +628,20 @@ pub struct FavouriteProject {
         description = "Address of the project's local site, opened in the default browser by the row's play button."
     )]
     pub dev_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[schemars(
-        description = "Apps inside the project, listed under it; opening one starts Claude in its folder."
+        description = "Whether this is a folder grouping the projects listed in `projects`."
     )]
+    pub folder: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(description = "The projects inside a folder.")]
+    pub projects: Vec<ProjectEntry>,
+    /// The apps of an earlier Zarp, turned into a folder when read (`FavouriteProjects::items`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(skip)]
     pub apps: Vec<ProjectEntry>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[schemars(description = "Whether the project's apps are folded away.")]
+    #[schemars(description = "Whether the folder's projects are folded away.")]
     pub collapsed: bool,
 }
 
@@ -642,12 +657,33 @@ impl FavouriteProject {
             emoji: entry.emoji,
             dev_command: entry.dev_command,
             dev_url: entry.dev_url,
+            folder: false,
+            projects: Vec::new(),
             apps: Vec::new(),
             collapsed: false,
         }
     }
 
-    /// The project's own row, without its apps.
+    /// An empty folder of favorites.
+    pub fn new_folder(name: String) -> Self {
+        Self {
+            name,
+            path: String::new(),
+            emoji: None,
+            dev_command: None,
+            dev_url: None,
+            folder: true,
+            projects: Vec::new(),
+            apps: Vec::new(),
+            collapsed: false,
+        }
+    }
+
+    pub fn is_folder(&self) -> bool {
+        self.folder
+    }
+
+    /// The item's own row: the project, or the folder's name and emoji.
     pub fn entry(&self) -> ProjectEntry {
         ProjectEntry {
             name: self.name.clone(),
@@ -665,6 +701,27 @@ impl FavouriteProject {
         self.dev_command = entry.dev_command;
         self.dev_url = entry.dev_url;
     }
+
+    /// A project of an earlier Zarp with apps becomes a folder of the same name, emoji and fold
+    /// state, holding the project itself first (unless one of its apps is the same folder) and
+    /// then its apps. Anything else is returned as is.
+    fn migrate_apps(mut self) -> Self {
+        if self.folder || self.apps.is_empty() {
+            self.apps.clear();
+            return self;
+        }
+        let apps = std::mem::take(&mut self.apps);
+        let mut projects = Vec::with_capacity(apps.len() + 1);
+        if !self.path.is_empty() && !apps.iter().any(|app| app.path == self.path) {
+            projects.push(self.entry());
+        }
+        projects.extend(apps);
+        let mut folder = Self::new_folder(self.name.clone());
+        folder.emoji = self.emoji;
+        folder.collapsed = self.collapsed;
+        folder.projects = projects;
+        folder
+    }
 }
 
 #[derive(
@@ -677,8 +734,120 @@ impl FavouriteProject {
     schemars::JsonSchema,
     settings_value::SettingsValue,
 )]
-#[schemars(description = "Favourite projects listed at the top of the sidebar.")]
+#[schemars(
+    description = "Favorites listed at the top of the sidebar: projects and folders of projects."
+)]
 pub struct FavouriteProjects(pub Vec<FavouriteProject>);
+
+impl FavouriteProjects {
+    /// The items as the sidebar shows them, the apps of an earlier Zarp turned into folders.
+    pub fn items(&self) -> Vec<FavouriteProject> {
+        self.0
+            .iter()
+            .cloned()
+            .map(FavouriteProject::migrate_apps)
+            .collect()
+    }
+
+    /// Every project, at the top level or inside a folder, in sidebar order.
+    pub fn all_projects(&self) -> Vec<ProjectEntry> {
+        self.items()
+            .into_iter()
+            .flat_map(|item| {
+                if item.is_folder() {
+                    item.projects
+                } else {
+                    vec![item.entry()]
+                }
+            })
+            .collect()
+    }
+}
+
+/// Zarp: takes the project `target` out of `items`: out of its folder, or off the top level.
+/// A folder is not a project: `None`.
+pub fn take_favourite_project(
+    items: &mut Vec<FavouriteProject>,
+    target: ProjectRef,
+) -> Option<ProjectEntry> {
+    let item = items.get_mut(target.item)?;
+    match target.child {
+        Some(child) => (child < item.projects.len()).then(|| item.projects.remove(child)),
+        None if item.is_folder() => None,
+        None => Some(items.remove(target.item).entry()),
+    }
+}
+
+/// Zarp: moves the project `target` to the end of the folder of favorites `folder` (unfolding
+/// it; a project already there is not added twice), or with `None` out of its folder, right under
+/// it. Whether `items` changed.
+pub fn move_favourite_project(
+    items: &mut Vec<FavouriteProject>,
+    target: ProjectRef,
+    folder: Option<usize>,
+) -> bool {
+    if let Some(folder) = folder
+        && (target.child.is_some() && folder == target.item
+            || !items.get(folder).is_some_and(FavouriteProject::is_folder))
+    {
+        return false;
+    }
+    if folder.is_none() && target.child.is_none() {
+        return false;
+    }
+    let Some(entry) = take_favourite_project(items, target) else {
+        return false;
+    };
+    match folder {
+        Some(folder) => {
+            // Taking a top-level project off the list moves the items after it up by one.
+            let folder = if target.child.is_none() && folder > target.item {
+                folder - 1
+            } else {
+                folder
+            };
+            let item = &mut items[folder];
+            item.collapsed = false;
+            if !item
+                .projects
+                .iter()
+                .any(|project| project.path == entry.path)
+            {
+                item.projects.push(entry);
+            }
+        }
+        None => {
+            let at = (target.item + 1).min(items.len());
+            items.insert(at, FavouriteProject::from_entry(entry));
+        }
+    }
+    true
+}
+
+/// Zarp: removes a project, or a folder of favorites whose projects then take its place at the
+/// top level: nothing but the folder itself goes. Whether `items` changed.
+pub fn remove_favourite(items: &mut Vec<FavouriteProject>, target: ProjectRef) -> bool {
+    if target.item >= items.len() {
+        return false;
+    }
+    match target.child {
+        Some(child) => {
+            let item = &mut items[target.item];
+            if child >= item.projects.len() {
+                return false;
+            }
+            item.projects.remove(child);
+        }
+        None => {
+            let item = items.remove(target.item);
+            if item.is_folder() {
+                let freed = item.projects.into_iter().map(FavouriteProject::from_entry);
+                items.splice(target.item..target.item, freed);
+            }
+        }
+    }
+    true
+}
 
 settings::macros::implement_setting_for_enum!(
     FavouriteProjects,
@@ -689,7 +858,7 @@ settings::macros::implement_setting_for_enum!(
     private: false,
     toml_path: "appearance.vertical_tabs.favourite_projects",
     max_table_depth: 0,
-    description: "Favourite projects listed at the top of the sidebar: name, folder, optional emoji and local site address, and the apps inside each.",
+    description: "Favorites listed at the top of the sidebar: projects (name, folder, optional emoji and local site address) and folders of projects (`folder = true`, name, emoji, `projects`).",
 );
 
 define_settings_group!(TabSettings, settings: [
@@ -862,8 +1031,8 @@ define_settings_group!(TabSettings, settings: [
         toml_path: "integrations.limit_rings.provider",
         description: "The provider whose usage the sidebar's footer shows (a case-insensitive part of its name, \"claude\" by default). Empty shows the first provider read.",
     },
-    // Zarp: what Zarp runs to start Claude in a folder (an app's row, "Open with Claude", a
-    // project's worktree).
+    // Zarp: what Zarp runs to start Claude in a folder (a click on a favorite, "Open with
+    // Claude", a project's worktree).
     claude_command: ClaudeCommand {
         type: String,
         default: "claude --dangerously-skip-permissions".to_string(),
@@ -873,7 +1042,7 @@ define_settings_group!(TabSettings, settings: [
         private: false,
         storage_key: "IntegrationsClaudeCommand",
         toml_path: "integrations.claude_command",
-        description: "The command Zarp runs to start Claude Code from the sidebar's projects (an app's row, \"Open with Claude\", a new worktree). Default: claude --dangerously-skip-permissions.",
+        description: "The command Zarp runs to start Claude Code from the sidebar's favorites (a click on a project, \"Open with Claude\", a new worktree). Default: claude --dangerously-skip-permissions.",
     },
     tmux_sync_enabled: TmuxSyncEnabled {
         type: bool,

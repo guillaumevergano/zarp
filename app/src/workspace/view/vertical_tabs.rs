@@ -800,12 +800,12 @@ pub(super) struct VerticalTabsPanelState {
     pub(super) show_settings_popup: bool,
     /// The framed sidebar's "Other" section (tabs in no group) is folded.
     pub(super) other_section_collapsed: bool,
-    /// Zarp: the "Projects" section (favourite folders) is folded.
+    /// Zarp: the "Favorites" section (projects and folders of projects) is folded.
     pub(super) projects_section_collapsed: bool,
     projects_section_header_mouse_state: MouseStateHandle,
-    /// The "Projects" header's "+" (folder picker).
+    /// The "Favorites" header's "+" (add a project or a folder).
     projects_section_add_mouse_state: MouseStateHandle,
-    /// Per project row: the row, its worktree chip, its dev server chip and its fold chevron.
+    /// Per favorite row: the row, its worktree chip, its dev server chip and its fold chevron.
     project_row_mouse_states:
         RefCell<HashMap<crate::workspace::action::ProjectRef, [MouseStateHandle; 4]>>,
     /// Zarp: per Claude Code session (by id): the hover state of its row's model badge and the
@@ -3684,26 +3684,24 @@ fn render_framed_group_header(
     SavePosition::new(header, &position_id).finish()
 }
 
-/// Zarp: the framed sidebar's first section, the favourite projects
-/// (`appearance.vertical_tabs.favourite_projects`). A row opens a tab in its folder; hovering it
-/// shows the worktree and dev server chips, right-clicking it the project's menu. The header's
-/// "+" adds a folder.
+/// Zarp: the framed sidebar's first section, the favorites
+/// (`appearance.vertical_tabs.favourite_projects`): projects, and folders listing projects one
+/// level down. A project's row opens a tab in its folder with Claude; hovering it shows the
+/// worktree and local site chips, right-clicking it the project's menu. A folder's row folds its
+/// projects. The header's "+" adds a project or a folder.
 fn render_framed_projects_section(
     state: &VerticalTabsPanelState,
     workspace: &Workspace,
     app: &AppContext,
 ) -> Box<dyn Element> {
-    let projects = TabSettings::as_ref(app)
-        .favourite_projects
-        .value()
-        .0
-        .clone();
+    let favourites = TabSettings::as_ref(app).favourite_projects.value().clone();
+    let items = favourites.items();
     let collapsed = state.projects_section_collapsed;
     let mouse_state = state.projects_section_header_mouse_state.clone();
     let hovered = mouse_state.lock().is_ok_and(|state| state.is_hovered());
     let content = sidebar::section_header_content(
-        sidebar::section_label("Projects", app),
-        projects.len(),
+        sidebar::section_label("Favorites", app),
+        favourites.all_projects().len(),
         0,
         collapsed,
         hovered
@@ -3734,26 +3732,35 @@ fn render_framed_projects_section(
                 .or_default()
                 .clone()
         };
-        for (index, project) in projects.iter().enumerate() {
-            let target = ProjectRef::project(index);
-            column.add_child(sidebar::project_row(
-                target,
-                &project.entry(),
-                sidebar::project_is_open(&project.path, workspace, app),
-                (!project.apps.is_empty()).then_some(project.collapsed),
+        for (index, item) in items.iter().enumerate() {
+            let target = ProjectRef::top(index);
+            if !item.is_folder() {
+                column.add_child(sidebar::project_row(
+                    target,
+                    &item.entry(),
+                    sidebar::project_is_open(&item.path, workspace, app),
+                    states(target),
+                    app,
+                ));
+                continue;
+            }
+            column.add_child(sidebar::favourite_folder_row(
+                index,
+                &item.entry(),
+                item.projects.len(),
+                item.collapsed,
                 states(target),
                 app,
             ));
-            if project.collapsed {
+            if item.collapsed {
                 continue;
             }
-            for (app_index, entry) in project.apps.iter().enumerate() {
-                let target = ProjectRef::app(index, app_index);
+            for (child, entry) in item.projects.iter().enumerate() {
+                let target = ProjectRef::in_folder(index, child);
                 column.add_child(sidebar::project_row(
                     target,
                     entry,
                     sidebar::project_is_open(&entry.path, workspace, app),
-                    None,
                     states(target),
                     app,
                 ));
@@ -10584,14 +10591,12 @@ pub(super) mod sidebar {
         })
     }
 
-    /// The "Projects" header's "+": the section chip, opening the folder picker.
+    /// The "Favorites" header's "+": the section chip, opening the menu that adds a project or a
+    /// folder at the pointer.
     pub(super) fn projects_add_button(mouse_state: MouseStateHandle) -> Box<dyn Element> {
-        action_chip(
-            mouse_state,
-            WarpIcon::SidebarAdd,
-            9.,
-            WorkspaceAction::AddFavouriteProject,
-        )
+        action_chip_at(mouse_state, WarpIcon::SidebarAdd, 9., |position| {
+            WorkspaceAction::OpenFavouritesAddMenu { position }
+        })
     }
 
     /// An 18 px chip with a glyph that dispatches `action`; the hover fill is the close X's.
@@ -10600,6 +10605,16 @@ pub(super) mod sidebar {
         icon: WarpIcon,
         glyph_size: f32,
         action: WorkspaceAction,
+    ) -> Box<dyn Element> {
+        action_chip_at(mouse_state, icon, glyph_size, move |_| action.clone())
+    }
+
+    /// `action_chip`, the action built from the click's position.
+    fn action_chip_at(
+        mouse_state: MouseStateHandle,
+        icon: WarpIcon,
+        glyph_size: f32,
+        action: impl Fn(pathfinder_geometry::vector::Vector2F) -> WorkspaceAction + 'static,
     ) -> Box<dyn Element> {
         Hoverable::new(mouse_state, move |state| {
             let background = if state.is_hovered() {
@@ -10620,29 +10635,115 @@ pub(super) mod sidebar {
             .finish()
         })
         .with_cursor(Cursor::PointingHand)
-        .on_click(move |ctx, _, _| {
-            ctx.dispatch_typed_action(action.clone());
+        .on_click(move |ctx, _, position| {
+            ctx.dispatch_typed_action(action(position));
         })
         .finish()
     }
 
-    /// Zarp: a row of the "Projects" section: a project or one of its apps (indented). A chevron
-    /// folds a project's apps; then the emoji or a folder glyph, the name, and on the right the
-    /// worktree and play chips while hovered (play opens the local site, or asks for its
-    /// address), otherwise a dot when a tab is already in the folder. `fold` is
-    /// `Some(collapsed)` for a project with apps.
+    /// Zarp: a folder of the "Favorites" section: a chevron, the emoji or a folder glyph, the
+    /// name and, while folded, how many projects it holds. A click folds or unfolds it,
+    /// right-clicking opens the folder's menu.
+    pub(super) fn favourite_folder_row(
+        index: usize,
+        entry: &crate::workspace::tab_settings::ProjectEntry,
+        count: usize,
+        collapsed: bool,
+        [row_state, _, _, fold_state]: [MouseStateHandle; 4],
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let target = crate::workspace::action::ProjectRef::top(index);
+        let name = entry.name.clone();
+        let emoji = entry.emoji().map(str::to_owned);
+        Hoverable::new(row_state, move |state| {
+            let hovered = state.is_hovered();
+            let chevron = if collapsed {
+                WarpIcon::ChevronRight
+            } else {
+                WarpIcon::ChevronDown
+            };
+            let leading: Box<dyn Element> = match &emoji {
+                Some(emoji) => {
+                    text(emoji.clone(), 14., colors::INK(), Weight::Normal, app).finish()
+                }
+                None => glyph(WarpIcon::Folder, colors::SUB(), 15.),
+            };
+            let mut line = Flex::row()
+                .with_main_axis_size(MainAxisSize::Max)
+                .with_cross_axis_alignment(CrossAxisAlignment::Center)
+                .with_spacing(8.)
+                .with_child(action_chip(
+                    fold_state.clone(),
+                    chevron,
+                    11.,
+                    WorkspaceAction::ToggleFavouriteProjectCollapsed { index },
+                ))
+                .with_child(
+                    ConstrainedBox::new(Align::new(leading).finish())
+                        .with_width(18.)
+                        .with_height(18.)
+                        .finish(),
+                )
+                .with_child(
+                    Expanded::new(
+                        1.,
+                        text(
+                            name.clone(),
+                            ROW_TITLE_SIZE,
+                            colors::INK(),
+                            Weight::Semibold,
+                            app,
+                        )
+                        .finish(),
+                    )
+                    .finish(),
+                );
+            if collapsed && count > 0 {
+                line.add_child(
+                    text(count.to_string(), 11., colors::SUB(), Weight::Normal, app).finish(),
+                );
+            }
+            let container = Container::new(line.finish())
+                .with_padding(Padding::uniform(0.).with_left(12.).with_right(8.))
+                .with_corner_radius(CornerRadius::with_all(Radius::Pixels(ROW_RADIUS)));
+            let container = if hovered {
+                container.with_background_color(colors::HOVER())
+            } else {
+                container
+            };
+            ConstrainedBox::new(container.finish())
+                .with_height(ROW_HEIGHT)
+                .finish()
+        })
+        .with_cursor(Cursor::PointingHand)
+        .with_defer_events_to_children()
+        .on_click(move |ctx, _, _| {
+            ctx.dispatch_typed_action(WorkspaceAction::ToggleFavouriteProjectCollapsed { index });
+        })
+        .on_right_click(move |ctx, _, position| {
+            ctx.dispatch_typed_action(WorkspaceAction::OpenFavouriteProjectMenu {
+                target,
+                position,
+            });
+        })
+        .finish()
+    }
+
+    /// Zarp: a row of the "Favorites" section: a project, at the top level or in a folder
+    /// (indented). The emoji or a folder glyph, the name, and on the right the worktree and play
+    /// chips while hovered (play opens the local site, or asks for its address), otherwise a dot
+    /// when a tab is already in the folder. A click opens a tab there with Claude.
     pub(super) fn project_row(
         target: crate::workspace::action::ProjectRef,
         entry: &crate::workspace::tab_settings::ProjectEntry,
         open: bool,
-        fold: Option<bool>,
-        [row_state, worktree_state, dev_state, fold_state]: [MouseStateHandle; 4],
+        [row_state, worktree_state, dev_state, _]: [MouseStateHandle; 4],
         app: &AppContext,
     ) -> Box<dyn Element> {
         let name = entry.name.clone();
         let emoji = entry.emoji().map(str::to_owned);
         let has_url = entry.dev_url().is_some();
-        let is_app = target.is_app();
+        let in_folder = target.is_in_folder();
         Hoverable::new(row_state, move |state| {
             let hovered = state.is_hovered();
             let weight = if open {
@@ -10654,21 +10755,6 @@ pub(super) mod sidebar {
                 .with_main_axis_size(MainAxisSize::Max)
                 .with_cross_axis_alignment(CrossAxisAlignment::Center)
                 .with_spacing(8.);
-            if let Some(collapsed) = fold {
-                let icon = if collapsed {
-                    WarpIcon::ChevronRight
-                } else {
-                    WarpIcon::ChevronDown
-                };
-                line.add_child(action_chip(
-                    fold_state.clone(),
-                    icon,
-                    11.,
-                    WorkspaceAction::ToggleFavouriteProjectCollapsed {
-                        index: target.project,
-                    },
-                ));
-            }
             let leading: Box<dyn Element> = match &emoji {
                 Some(emoji) => {
                     text(emoji.clone(), 14., colors::INK(), Weight::Normal, app).finish()
@@ -10676,7 +10762,7 @@ pub(super) mod sidebar {
                 None => glyph(
                     WarpIcon::Folder,
                     colors::SUB(),
-                    if is_app { 13. } else { 15. },
+                    if in_folder { 13. } else { 15. },
                 ),
             };
             line.add_child(
@@ -10737,7 +10823,8 @@ pub(super) mod sidebar {
                         .finish(),
                 );
             }
-            let left = if is_app { 12. + 22. } else { 12. };
+            // Under a folder, the project lines up with the folder's name (chevron 18 + gap 8).
+            let left = if in_folder { 12. + 26. } else { 12. };
             let container = Container::new(line.finish())
                 .with_padding(Padding::uniform(0.).with_left(left).with_right(8.))
                 .with_corner_radius(CornerRadius::with_all(Radius::Pixels(ROW_RADIUS)));
@@ -10753,12 +10840,7 @@ pub(super) mod sidebar {
         .with_cursor(Cursor::PointingHand)
         .with_defer_events_to_children()
         .on_click(move |ctx, _, _| {
-            let action = if is_app {
-                WorkspaceAction::OpenFavouriteProjectWithClaude { target }
-            } else {
-                WorkspaceAction::OpenFavouriteProject { target }
-            };
-            ctx.dispatch_typed_action(action);
+            ctx.dispatch_typed_action(WorkspaceAction::OpenFavouriteProjectWithClaude { target });
         })
         .on_right_click(move |ctx, _, position| {
             ctx.dispatch_typed_action(WorkspaceAction::OpenFavouriteProjectMenu {

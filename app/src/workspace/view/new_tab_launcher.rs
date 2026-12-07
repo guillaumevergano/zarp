@@ -322,13 +322,10 @@ fn claude_chip(
 /// The history, newest first: folders that still hold a git repository, the home folder left
 /// out. A favourite project lends its name and emoji.
 fn recent_entries(app: &AppContext) -> Vec<Entry> {
-    let favourites: Vec<_> = TabSettings::as_ref(app)
+    let favourites = TabSettings::as_ref(app)
         .favourite_projects
         .value()
-        .0
-        .iter()
-        .flat_map(|project| std::iter::once(project.entry()).chain(project.apps.iter().cloned()))
-        .collect();
+        .all_projects();
     let home = dirs::home_dir();
     let now = Utc::now().naive_utc();
     let mut projects: Vec<_> = ProjectManagementModel::as_ref(app)
