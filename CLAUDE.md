@@ -24,6 +24,9 @@ tests) et dans le README de HARP (section « Details for contributors »).
   Sans release publiée, il ne propose rien. macOS seulement (`bin/oss.rs`) : ailleurs, ni
   mise à jour ni entrées de menu.
 - Zarp cohabite avec Harp et Warp : rien n'est partagé (bundle id, dossier de réglages, log).
+- Le site zarp-app.com (page, blog, back office, bot Discord, `deploy_website`) vit dans le dépôt
+  privé `guillaumevergano/zarp-site`, cloné à côté (`../zarp-site`), depuis le 2026-12-07. Ce dépôt
+  est public : n'y remettre aucun fichier du site ni rien qui décrive le serveur.
 - Ancien nom : **Varp** (jusqu'au 2026-11-24). Au premier lancement, Zarp copie `~/.varp`
   (sauf `worktrees`), le dossier Application Support et les préférences de
   `com.guillaumevergano.Varp` (`app/src/varp_migration.rs`), sans rien supprimer. La ligne de
